@@ -24,6 +24,10 @@ A 3D family tree in the browser. It starts from Khairati Khan of Shikarpur and i
 
 The address is public by design: it can hand entries in and take one back by its receipt, and nothing else. Until it is filled in, visitors send their additions as a WhatsApp link.
 
+## History
+
+`history.html` tells the history of the Meos: pals, gots, sixteen chapters and a reading list. All its content is in `js/history-data.js`. Every entry carries a status (documented, tradition or disputed) and its sources; change a fact only together with its source. `data/clans.json` is the short list of pals and gots, with the same ids as the page, so `history.html#mandar` opens that got.
+
 ## Privacy
 
 The repository and the site are public. Do not put phone numbers or addresses of living people in `data/`. The page asks search engines not to index it.

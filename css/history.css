@@ -1,0 +1,149 @@
+/* history.html only. Colours, fonts and --weave come from style.css. */
+html:has(body.hist){height:auto;scroll-padding-top:72px}
+body.hist{height:auto;overflow:visible;overflow-x:hidden;background:var(--paper)}
+.hist{--display:Rozha,"Alegreya Sans",serif;--tint:#f4eedf}
+.h-wrap{max-width:1000px;margin-inline:auto;padding-inline:20px}
+.hist h1,.hist h2,.toc b{font-family:var(--display);font-weight:400;text-wrap:balance}
+[lang=ur] .hist h1,[lang=ur] .hist h2,[lang=ur] .hist h3,[lang=ur] .hist h4,[lang=ur] .toc b{font-family:Nastaliq,serif;font-weight:700}
+html[lang=ur] body.hist{line-height:2.1}
+.hist .lat{line-height:1.4}
+.hist a{color:var(--green);text-underline-offset:.2em}
+.hist .nojs{position:static;padding:40px 20px}
+
+.h-top{position:sticky;top:0;z-index:10;background:var(--green-d);color:#fff}
+.h-top .h-wrap{display:flex;justify-content:space-between;align-items:center;min-height:52px}
+.h-top a,.h-top button{color:#fff;font-weight:700;min-height:44px;display:inline-flex;align-items:center;text-decoration:none;padding-inline:4px}
+.h-top a:hover,.h-top button:hover{text-decoration:underline}
+.h-top :focus-visible,.h-hero :focus-visible{outline-color:var(--mustard)}
+
+.h-hero{position:relative;background:var(--green-d);color:#fff;padding:32px 0 50px}
+.h-hero::after{content:"";position:absolute;inset:auto 0 0;height:10px;background:var(--weave)}
+.h-hero h1{color:#fff;font-size:clamp(34px,7vw,60px);line-height:1.08}
+html[lang=ur] .h-hero h1{font-size:clamp(28px,6vw,46px);line-height:1.9}
+.h-hero p{max-width:60ch;margin-top:12px;font-size:19px;line-height:1.5;color:#e6efe4}
+html[lang=ur] .h-hero p{font-size:17px;line-height:2.2}
+.h-hero.small{padding-top:12px}
+.h-hero.small h1{font-size:clamp(30px,5.5vw,46px)}
+html[lang=ur] .h-hero.small h1{font-size:clamp(26px,5vw,38px)}
+.h-hero .up{color:#fff;display:inline-flex;align-items:center;min-height:44px}
+.hist input[type=search]{width:100%;min-height:50px;padding:8px 16px;font-size:18px;border:1px solid #7f8f83;border-radius:var(--r);background:#fff;color:var(--ink)}
+.hist input::placeholder{color:#5c6b61;opacity:1}
+.h-find{max-width:560px;margin-top:24px}
+
+.hist section{padding-block:36px 4px}
+.hist h2{font-size:30px;line-height:1.2;margin-bottom:14px}
+html[lang=ur] .hist h2{font-size:24px;line-height:2}
+.hist section>p{max-width:65ch}
+.fine{color:var(--soft);font-size:16px;margin-top:10px}
+
+.toc{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));column-gap:32px;counter-reset:c}
+.toc li{counter-increment:c;border-bottom:1px solid var(--line)}
+.toc a{display:grid;grid-template-columns:34px 1fr auto;align-items:baseline;gap:4px;padding:12px 0;min-height:52px;color:var(--ink);text-decoration:none}
+.toc a::before{content:counter(c);font-weight:800;color:var(--geru)}
+.toc b{font-size:20px;line-height:1.25}
+[lang=ur] .toc b{font-size:17px;line-height:1.9}
+.toc span{font-size:14px;color:var(--soft);white-space:nowrap}
+.toc a:hover b{color:var(--green);text-decoration:underline;text-decoration-thickness:1px}
+
+.dates{border-inline-start:3px solid var(--mustard);margin-inline-start:6px}
+.dates a{position:relative;display:grid;grid-template-columns:84px 1fr;gap:10px;align-items:baseline;min-height:44px;padding:8px 18px;color:var(--ink);text-decoration:none}
+.dates a::before{content:"";position:absolute;inset-inline-start:-8.5px;top:17px;width:10px;height:10px;transform:rotate(45deg);background:var(--geru);box-shadow:0 0 0 3px var(--paper)}
+html[lang=ur] .dates a::before{top:24px}
+.dates b{font-weight:800;color:var(--geru);text-align:start}
+.dates a:hover span{color:var(--green);text-decoration:underline}
+
+.st{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:15px;white-space:nowrap}
+.st svg{width:14px;height:14px;flex:none;stroke-width:2}
+.st-documented{color:var(--green)}.st-tradition{color:#7a5600}.st-disputed{color:var(--geru)}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px 32px}
+.key dd{margin:4px 0 0}
+.key .st{font-size:18px}
+
+.read li{padding:14px 0;border-bottom:1px solid var(--line);max-width:75ch}
+.read a{font-weight:700;font-size:18px}
+.read span{display:block;color:var(--soft);font-size:16px}
+.read i{font-style:normal;color:var(--soft);white-space:nowrap}
+.read i::before{content:"· "}
+.made{margin-bottom:56px}.made p+p{margin-top:12px}
+
+.hits li{border-bottom:1px solid var(--line)}
+.hits a{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;padding:12px 0;min-height:48px;color:var(--ink);text-decoration:none}
+.hits b{font-size:18px}.hits span{margin-inline-start:auto;color:var(--soft);font-size:15px}
+.hits a:hover b{color:var(--green);text-decoration:underline}
+#h-hits{min-height:50vh}
+
+.filter{display:flex;flex-wrap:wrap;gap:8px;padding-top:28px}
+.filter button{min-height:44px;padding:4px 14px;border-radius:99px;background:var(--well);font-weight:700}
+.filter button:hover{background:#e0e8da}
+.filter [aria-pressed=true]{background:#fff;box-shadow:inset 0 0 0 2px var(--ink)}
+
+.entries{padding-block:8px 24px}
+.entry{display:grid;grid-template-columns:200px minmax(0,1fr);gap:4px 32px;padding:22px 0;border-bottom:1px solid var(--line);scroll-margin-top:64px}
+.e-date{font-weight:800;font-size:17px;line-height:1.3;margin-bottom:4px}
+.e-body{max-width:65ch}
+.entry h3{font-size:20px;line-height:1.3;margin-bottom:4px;font-family:"Alegreya Sans",sans-serif!important}
+.entry p{font-weight:400;font-size:18px;line-height:1.5}
+.entry .e-date{font-weight:800;font-size:17px}
+.here{animation:here 2.6s ease-out}
+@keyframes here{0%,55%{background:var(--mustard-l);box-shadow:0 0 0 8px var(--mustard-l)}100%{background:transparent;box-shadow:0 0 0 8px transparent}}
+.src summary{display:inline-flex;align-items:center;gap:6px;min-height:44px;cursor:pointer;color:var(--green);font-size:16px;font-weight:700;list-style:none}
+.src summary::-webkit-details-marker,.pal summary::-webkit-details-marker{display:none}
+.src summary::before{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);transition:transform .15s}
+.src[open] summary::before{transform:rotate(45deg)}
+.src li{font-size:16px;padding:6px 0;overflow-wrap:anywhere}
+.src li span{color:var(--soft)}.src li i{font-style:normal;font-weight:700}
+.none{padding:24px 0;color:var(--soft)}
+
+.turn{display:flex;justify-content:space-between;gap:16px;padding:12px 0 56px}
+.turn a{display:block;max-width:48%;padding:10px 0;text-decoration:none}
+.turn b{font-size:19px;text-decoration:underline;text-decoration-thickness:1px}
+.turn small{display:block;color:var(--soft)}
+.turn .nx{text-align:end}
+
+.clan-tools{display:flex;gap:10px;margin:20px 0 8px}
+.clan-tools input{flex:1;min-width:0;max-width:420px}
+.clan-tools button{flex:none;min-height:50px;padding:6px 16px;border-radius:var(--r);font-weight:700;color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.clan-tools button:hover{background:var(--well)}
+.ban{--b:var(--green);margin-top:26px}
+.ban-jadu{--b:#1d6b48}.ban-tomar{--b:#a63a1e}.ban-kachhwaha{--b:#7a5600}.ban-badgujar{--b:#6b3f7d}.ban-chauhan{--b:#23608f}.ban-rathor{--b:#9c2f5b}.ban-none{--b:#4a5c50}
+.ban>h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:24px;line-height:1.3;color:var(--b)}
+.ban>h3 small{font-size:16px;font-weight:500}
+.ban>h3 small:first-child{color:var(--soft)}
+.ban>h3 em{font:500 15px "Alegreya Sans",sans-serif;color:var(--soft)}
+/* the connecting lines make the ban, pal and got levels visible */
+.pals{margin-inline-start:10px;border-inline-start:3px solid var(--b);padding-top:6px}
+.pal{position:relative;margin-inline-start:22px;padding-block:3px;scroll-margin-top:70px}
+.pal::before{content:"";position:absolute;inset-inline-start:-22px;top:27px;width:22px;height:3px;background:var(--b)}
+.pal:last-child::after{content:"";position:absolute;inset-inline-start:-25px;top:30px;bottom:0;width:3px;background:var(--paper)}
+.pal:not([hidden]):not(:has(~.pal:not([hidden])))::after{content:"";position:absolute;inset-inline-start:-25px;top:30px;bottom:0;width:3px;background:var(--paper)}
+.pal>summary{display:flex;flex-wrap:wrap;align-items:center;gap:0 10px;min-height:48px;padding:6px 16px;border-radius:var(--r);background:var(--b);color:#fff;cursor:pointer;list-style:none;font-size:19px;line-height:1.3}
+.pal>summary::after{content:"+";font-weight:800;font-size:24px;line-height:1;width:16px;text-align:center}
+.pal[open]>summary::after{content:"–"}
+.pal>summary small{font-size:16px}
+.pal .n{margin-inline-start:auto;font-size:16px}
+.pal>summary:hover{filter:brightness(1.12)}
+.pal-in{padding:12px 6px 18px 16px}
+[dir=rtl] .pal-in{padding:12px 16px 18px 6px}
+.pal-in h4{font-size:16px;font-weight:700;color:var(--soft);margin:16px 0 6px}
+.pal-in h4:first-child{margin-top:0}.pal-in h4 small{font-weight:500}
+.gots{display:flex;flex-wrap:wrap;gap:8px}
+.got{padding:5px 14px;border-radius:99px;background:color-mix(in srgb,var(--b) 10%,#fff);box-shadow:inset 0 0 0 1.5px var(--b);line-height:1.4;scroll-margin:120px}
+.got-1{box-shadow:none;outline:1.5px dashed var(--b);outline-offset:-1.5px}
+.got small{color:var(--soft);font-size:15px}.got em{font-style:normal;font-size:14px;color:var(--soft);margin-inline-start:6px}
+.got.hit,.got.here{background:var(--mustard)}
+.got.here{animation:none}
+.got.hit small,.got.here small,.got.hit em,.got.here em{color:var(--ink)}
+.ban-none .gots{margin-top:10px}
+.counts{display:flex;flex-wrap:wrap;gap:6px 28px;margin:0}
+.counts dt{font-size:15px;color:var(--soft)}.counts dd{margin:0;font-weight:800;font-size:18px}
+.ask{margin-top:22px;padding:18px 20px;border-radius:var(--r);background:var(--mustard-l);max-width:70ch}
+
+@media(max-width:700px){
+  .entry{grid-template-columns:1fr}
+  .e-side{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 14px}
+  .e-date{margin:0}
+  .h-hero{padding-top:20px}
+  .clan-tools button{padding-inline:12px}
+}
+@media(prefers-reduced-motion:reduce){.here{animation:none;background:var(--mustard-l)}.src summary::before{transition:none}}
+@media print{.h-top,.filter,.turn,.clan-tools{display:none}.h-hero{background:none;color:#000}.h-hero p{color:#000}}
