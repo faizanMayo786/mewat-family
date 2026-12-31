@@ -81,7 +81,7 @@ function labels() {
   document.documentElement.lang = getLang();
   document.documentElement.dir = getLang() === 'ur' ? 'rtl' : 'ltr';
   document.title = t('title');
-  for (const [id, k] of [['title', 'title'], ['v-tree', 'tree'], ['v-list', 'list'], ['story', 'story'], ['hint', 'hint'], ['fams', 'families'], ['lang', 'langBtn'], ['skip', 'skip']]) $(id).textContent = t(k);
+  for (const [id, k] of [['title', 'title'], ['v-tree', 'tree'], ['v-list', 'list'], ['story', 'story'], ['hint', 'hint'], ['fams', 'families'], ['history', 'history'], ['lang', 'langBtn'], ['skip', 'skip']]) $(id).textContent = t(k);
   $('lang').lang = getLang() === 'ur' ? 'en' : 'ur';
   $('q').placeholder = t('search'); $('q').setAttribute('aria-label', t('search'));
   $('home').querySelector('span').textContent = t('whole'); $('home').setAttribute('aria-label', t('whole'));
@@ -227,6 +227,15 @@ function buildGens() {
   }).reverse());
 }
 
+// ---------- pals and gots ----------
+// Names come from the history page's list, as suggestions only: a family writes what it knows.
+let clans = [];
+async function loadClans() {
+  if (!clans.length) try { const h = await import('./history-data.js'); clans = [...h.PALS, ...h.GOTS].map(({ id, en, ur, also = [] }) => ({ id, en, ur, also })); } catch { return; }
+  $('clans').replaceChildren(...clans.map((c) => el('option', { value: getLang() === 'ur' ? c.ur : c.en })));
+}
+const clanOf = (name) => { const q = plain(name.trim()); return clans.find((c) => [c.en, c.ur, ...c.also].some((n) => plain(n) === q)); };
+
 // ---------- person card ----------
 const chip = (p) => el('button', { class: `chip${p.name ? '' : ' bud'}`, type: 'button', onclick: () => (p.name ? select(p.id) : wizard({ edit: p.id })) }, p.name ? fullName(p) : `+ ${tagName(p)}`);
 function kin(label, people) { return people.length ? el('div', {}, el('dt', {}, label), el('dd', {}, people.map(chip))) : null; }
@@ -254,6 +263,7 @@ function closeCard() {
 }
 
 function renderCard() {
+  if (store.get(open).clan && !clans.length) loadClans().then(() => clans.length && open && renderCard());
   const p = store.get(open), c = $('card'), at = store.get(store.anchor(open));
   const sp = store.spouses(p.id), kids = store.kidsOf(p.id), sibs = store.siblings(p.id), parents = store.parents(p.id);
   const head = store.headOf(p.id), married = at !== p, change = store.changes.find((q) => q.id === p.id);
@@ -278,7 +288,7 @@ function renderCard() {
     change && el('p', { class: `state ${inbox.status(change)}` }, t('local')[inbox.status(change)]),
     p.story && el('p', { class: 'txt' }, pick(p.story)),
     p.note && el('p', { class: 'txt' }, p.note),
-    facts.length > 0 && el('ul', { class: 'facts' }, facts.map(([k, v]) => el('li', {}, icon(ICONS[k] ? k : 'work'), el('span', {}, v)))),
+    facts.length > 0 && el('ul', { class: 'facts' }, facts.map(([k, v]) => el('li', {}, icon(ICONS[k] ? k : 'work'), k === 'clan' && clanOf(v) ? el('a', { href: `history.html#${clanOf(v).id}` }, v) : el('span', {}, v)))),
     p.confirm && el('p', { class: 'warn' }, el('b', {}, t('confirm')), pick(p.confirm)),
     el('div', { class: 'tools' },
       !rel && me !== p.id && el('button', { type: 'button', onclick: () => relateDialog(open) }, icon('link'), t('related')),
@@ -384,6 +394,7 @@ const xBtn = () => el('button', { class: 'x', type: 'button', 'aria-label': t('c
 
 function wizard({ to, edit, founder }) {
   hintDone();
+  if (founder || store.get(edit)?.founder) loadClans();
   const target = store.get(edit || to);
   const before = edit && store.changes.find((c) => c.id === edit);
   const d = edit ? { ...(before || {}), id: edit, sex: target.sex, name: { ...(target.name || { en: '', ur: '' }) }, late: !!target.late, born: target.born, place: target.place, clan: target.clan, work: target.work, note: target.note, phone: target.phone }
@@ -413,8 +424,8 @@ function wizard({ to, edit, founder }) {
       field('ur', t('nameUr'), { get: () => d.name.ur, set: (v) => (d.name.ur = v), maxlength: 60, autocomplete: 'off', dir: 'rtl', lang: 'ur', optional: true }),
       (() => { const c = el('input', { type: 'checkbox', id: 'f-late', onchange: (e) => (d.late = e.target.checked) }); c.checked = !!d.late; return el('label', { class: 'chk' }, c, t('isLate')); })(),
       !edit && !founder && el('div', { class: 'same', id: 'same' })],
-    more: () => founder ? [el('h2', {}, t('sFounder')), field('place', t('founderPlace'), { optional: true, maxlength: 80 }), field('clan', t('clan'), { optional: true, maxlength: 60 }), field('note', t('note'), { optional: true, area: true, maxlength: 400 })]
-      : [el('h2', {}, t('sMore')), field('born', t('born'), { optional: true, inputmode: 'numeric', maxlength: 12 }), field('place', t('place'), { optional: true, maxlength: 80 }), field('work', t('work'), { optional: true, maxlength: 120 }), target.founder && field('clan', t('clan'), { optional: true, maxlength: 60 }), field('note', t('note'), { optional: true, area: true, maxlength: 400 })],
+    more: () => founder ? [el('h2', {}, t('sFounder')), field('place', t('founderPlace'), { optional: true, maxlength: 80 }), field('clan', t('clan'), { optional: true, maxlength: 60, list: 'clans', autocomplete: 'off' }), field('note', t('note'), { optional: true, area: true, maxlength: 400 })]
+      : [el('h2', {}, t('sMore')), field('born', t('born'), { optional: true, inputmode: 'numeric', maxlength: 12 }), field('place', t('place'), { optional: true, maxlength: 80 }), field('work', t('work'), { optional: true, maxlength: 120 }), target.founder && field('clan', t('clan'), { optional: true, maxlength: 60, list: 'clans', autocomplete: 'off' }), field('note', t('note'), { optional: true, area: true, maxlength: 400 })],
     contact: () => [el('h2', {}, t('sContact')), field('phone', t('phone'), { optional: true, type: 'tel', inputmode: 'tel', maxlength: 20, dir: 'ltr', placeholder: '+92 300 1234567' }), el('p', { class: 'note' }, t('phoneNote'))],
     check: () => {
       const up = store.get(d.parent || d.spouseOf || d.fatherOf);
@@ -541,6 +552,7 @@ function familiesDialog() {
   dialog(el('div', { class: 'step' }, xBtn(), el('h2', {}, t('famTitle')), el('p', { class: 'lead' }, t('famBody')),
     list.length > 5 && el('div', { class: 'fld' }, el('input', { type: 'search', placeholder: t('famFind'), 'aria-label': t('famFind'), oninput: (e) => show(e.target.value) })), box,
     el('div', { class: 'acts' }, el('button', { class: 'btn main', type: 'button', onclick: () => wizard({ founder: true }) }, icon('plus'), t('famStart')),
+      fileOf(now)?.story && el('button', { class: 'btn sub', type: 'button', onclick: storyDialog }, fileOf(now).story[getLang()].title),
       store.published(store.root) && el('button', { class: 'btn sub', type: 'button', onclick: () => share(t('famOf', fullName(store.get(store.root))), shareUrl(store.root)) }, icon('share'), t('shareFam')))));
 }
 
