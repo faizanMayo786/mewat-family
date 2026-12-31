@@ -11,12 +11,18 @@ A 3D family tree in the browser. It starts from Khairati Khan of Shikarpur and i
 
 ## How additions reach everyone
 
-1. A visitor presses "Add and send". The entry stays in their browser and a copy goes to a private inbox (a Supabase database; see `js/inbox.js`). If there is no internet it is sent on a later visit, and a WhatsApp link is offered instead.
+1. A visitor presses "Add and send". The entry stays in their browser and a copy goes to a private inbox: a Google Sheet that only its owner can open. If there is no internet it is sent on a later visit, and a WhatsApp link is offered instead.
 2. Someone from the family reads the new entries and accepts or declines them.
 3. Accepted people are put in a JSON file and written into the record with `node tools/apply.mjs approved.json`, then pushed. The tool throws phone numbers away.
 4. The visitor's copy disappears once the published one is there.
 
-The key in `js/inbox.js` is public by design: it can hand entries in and ask after its own receipts, and nothing else.
+### Setting up the inbox (once, free, about two minutes)
+
+1. Open the inbox sheet, then Extensions > Apps Script. Replace what is there with `tools/inbox-script.gs` and save.
+2. Deploy > New deployment > type "Web app". Execute as: **Me**. Who has access: **Anyone**. Allow it when Google asks.
+3. Put the address it gives (ending in `/exec`) in `ADDRESS` at the top of `js/inbox.js`.
+
+The address is public by design: it can hand entries in and take one back by its receipt, and nothing else. Until it is filled in, visitors send their additions as a WhatsApp link.
 
 ## Privacy
 

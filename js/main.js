@@ -1,6 +1,6 @@
 import INDEX from '../data/index.js';
 import { Store, encode, decode } from './store.js';
-import { Inbox } from './inbox.js';
+import { Inbox, ADDRESS } from './inbox.js';
 import { relation } from './kin.js';
 import { t, pick, other, fullName, tagName, lateWord, getLang, setLang } from './i18n.js';
 
@@ -285,7 +285,7 @@ function renderCard() {
       kids.length > 0 && !married && store.root !== p.id && el('button', { type: 'button', onclick: () => openFamily(p.id, p.id) }, icon('tree'), t('onlyThis')),
       store.root === p.id && store.part && el('button', { type: 'button', onclick: () => openFamily(head, p.id) }, icon('tree'), t('wholeOf', pick(store.get(head).name))),
       married && p.parent && el('button', { type: 'button', onclick: () => openFamily(head, p.id) }, icon('tree'), t('wholeOf', pick(store.get(head).name))),
-      !p.late && !digits && deep < 3 && me !== p.id && el('button', { type: 'button', onclick: () => contactDialog(p) }, icon('phone'), t('askContact')),
+      ADDRESS && !p.late && !digits && deep < 3 && me !== p.id && el('button', { type: 'button', onclick: () => contactDialog(p) }, icon('phone'), t('askContact')),
       store.published(p.id) && el('button', { type: 'button', onclick: () => share(fullName(p), `${location.origin}${address(p.id)}`) }, icon('share'), t('shareFam'))),
     line.length > 1 && el('h3', {}, t('lineTitle', pick(at.short || at.name))),
     line.length > 1 && el('ol', { class: 'line' }, line.map((q, i) => {
@@ -501,7 +501,7 @@ function senderDialog(then) {
 // Hand in whatever has not been handed in yet, then show the new state.
 async function deliver() {
   if (!inbox.sender) return false;
-  const ok = await inbox.flush(store.changes);
+  const ok = await inbox.flush(store.changes, (id) => store.published(id));
   labels();
   if (open) renderCard();
   return ok && !inbox.waiting(store.changes).length;
@@ -686,9 +686,9 @@ try {
 route();
 if (params.has('debug')) window.__app = { world, store, select, inbox, openFamily, relateDialog, dump: () => tags.map((g) => [g.id, g.x, g.y, g.w, g.h, g.shown]) };
 // Entries that have since been published are part of the record now; the rest are tried again.
-inbox.refresh().then((ids) => {
-  const done = ids.filter((id) => store.published(id));
+{
+  const done = inbox.arrived(store.changes, (id) => store.base.find((p) => p.id === id));
   if (done.length) { store.drop(done); changed(); if (open) renderCard(); }
   inbox.retract();
   if (store.changes.length) deliver();
-});
+}

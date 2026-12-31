@@ -119,9 +119,9 @@ test('relationship words', () => {
   assert.equal(r('faizan', 'w1'), 'first cousin, 1 generation apart');
   assert.equal(r('mkhan', 'nooruddin'), undefined);
 });
-test('the inbox sends once, keeps what failed, and takes back', async () => {
+test('the inbox sends once, keeps what failed, and knows what was published', async () => {
   const calls = []; let down = true;
-  const box = new Inbox(async (n, a) => { calls.push([n, a]); if (down) throw new Error('offline'); return n === 'family_submit' ? `r${calls.length}` : n === 'family_status' ? a.receipts.map((id) => ({ id, status: 'approved' })) : null; });
+  const box = new Inbox(async (a) => { calls.push(a); if (down) throw new Error('offline'); return `r${calls.length}`; });
   const c = [cleanPerson({ id: 'n1', parent: 'usman', name: { en: 'A' } })];
   assert.equal(await box.flush([]), true);
   assert.equal(await box.flush(c), false);
@@ -133,5 +133,26 @@ test('the inbox sends once, keeps what failed, and takes back', async () => {
   await box.flush(c);
   assert.equal(calls.length, n);
   assert.equal(box.status({ ...c[0], late: true }), 'waiting');
-  assert.deepEqual(await box.refresh(), ['n1']);
+  assert.deepEqual(box.arrived(c, () => undefined), []);
+  assert.deepEqual(box.arrived(c, () => ({ id: 'n1' })), ['n1']);
+  const edit = [cleanPerson({ id: 'arif', name: { en: 'Arif', ur: 'عارف' }, place: 'Lahore' })];
+  await box.flush(edit, () => true);
+  assert.deepEqual(box.arrived(edit, () => ({ id: 'arif', sex: 'm', name: edit[0].name })), []);
+  assert.deepEqual(box.arrived(edit, () => ({ ...edit[0], parent: 'rabia' })), ['arif']);
+});
+test('the sheet script stores entries as text, refuses rubbish and takes back', async () => {
+  const { readFileSync } = await import('node:fs'), rows = [], props = {};
+  const sheet = { getLastRow: () => rows.length, appendRow: (r) => rows.push(r), getRange: (r, col) => (r === 'A:A' ? { createTextFinder: (t) => ({ matchEntireCell: () => ({ findNext: () => { const i = rows.findIndex((x) => x[0] === t); return i < 0 ? null : { getRow: () => i + 1 }; } }) }) } : { setNumberFormat() { return this; }, setValues: ([v]) => { rows[r - 1] = v; }, setValue: (v) => { rows[r - 1][col - 1] = v; } }) };
+  const run = new Function('LockService', 'SpreadsheetApp', 'PropertiesService', 'Utilities', 'ContentService', `${readFileSync(new URL('../tools/inbox-script.gs', import.meta.url), 'utf8')}; return doPost;`)(
+    { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) }, { getActiveSpreadsheet: () => ({ getSheets: () => [sheet] }) },
+    { getScriptProperties: () => ({ getProperty: (k) => props[k], setProperty: (k, v) => (props[k] = v) }) }, { getUuid: () => crypto.randomUUID() },
+    { MimeType: {}, createTextOutput: (t) => ({ setMimeType: () => JSON.parse(t) }) });
+  const send = (o) => run({ postData: { contents: JSON.stringify(o) } });
+  const r = send({ act: 'submit', kind: 'people', entry: [{ id: 'a' }], sender: '=HYPERLINK("x")', phone: '+92 300' });
+  assert.ok(r.ok && rows[1][5] === 'new' && !rows[1][3].startsWith('=') && rows[1][4] === '+92 300');
+  assert.equal(send({ act: 'submit', kind: 'people', entry: {} }).ok, false);
+  assert.equal(send({ act: 'submit', kind: 'other', entry: [1] }).ok, false);
+  assert.equal(run({ postData: { contents: 'x' } }).ok, false);
+  assert.ok(send({ act: 'withdraw', id: r.id }).ok);
+  assert.equal(rows[1][5], 'withdrawn');
 });
