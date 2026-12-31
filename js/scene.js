@@ -22,7 +22,7 @@ export class World {
     this.scene.fog = new THREE.Fog(HAZE, 60, 210);
     this.camera = new THREE.PerspectiveCamera(36, 1, 0.5, 600);
     this.controls = new THREE.OrbitControls(this.camera, canvas);
-    Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.08, rotateSpeed: 0.55, zoomSpeed: 0.8, minDistance: 5, maxPolarAngle: 1.62, minPolarAngle: 0.55, zoomToCursor: true });
+    Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.08, rotateSpeed: 0.55, zoomSpeed: 0.8, minDistance: 5, maxPolarAngle: 1.62, minPolarAngle: 0.8, minAzimuthAngle: -1, maxAzimuthAngle: 1, zoomToCursor: true });
     this.controls.addEventListener('start', () => { this.flight = null; this.touched = true; });
     this.u = { time: { value: 0 }, grow: { value: 0 }, wind: { value: calm.matches ? 0 : 1 }, C: { value: new THREE.Vector3() } };
     calm.addEventListener('change', () => (this.u.wind.value = calm.matches ? 0 : 1));
@@ -41,7 +41,8 @@ export class World {
 
   // ---------- setting ----------
   surroundings() {
-    const s = this.scene;
+    const s = (this.land = new THREE.Group());
+    this.scene.add(s);
     const sun = (this.sun = new THREE.DirectionalLight(0xffeccb, 3.1));
     sun.position.set(-24, 38, 26);
     sun.castShadow = true;
@@ -49,7 +50,7 @@ export class World {
     Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -24, near: 1, far: 110 });
     sun.shadow.bias = -0.0006;
     sun.shadow.normalBias = 0.05;
-    s.add(sun, new THREE.HemisphereLight(0xcfe6f2, 0x9a8a4a, 1.55));
+    this.scene.add(sun, sun.target, new THREE.HemisphereLight(0xcfe6f2, 0x9a8a4a, 1.55));
 
     const sky = new THREE.Mesh(
       new THREE.SphereGeometry(400, 32, 16),
@@ -59,7 +60,7 @@ export class World {
         fragmentShader: `varying vec3 p;
           void main(){
             float h = max(p.y, 0.);
-            vec3 low = vec3(.945,.925,.83), mid = vec3(.76,.875,.89), high = vec3(.40,.65,.78);
+            vec3 low = vec3(1.,.925,.85), mid = vec3(.80,.895,.95), high = vec3(.36,.62,.86);
             vec3 c = mix(low, mid, smoothstep(0., .16, h)); c = mix(c, high, smoothstep(.12, .75, h));
             float g = max(dot(p, normalize(vec3(-24.,20.,-30.))), 0.);
             c += vec3(1.,.86,.55) * pow(g, 12.) * .16;
@@ -71,13 +72,13 @@ export class World {
     s.add(sky);
 
     // Aravalli-like ridges fading into the haze
-    [[210, 26, 0xa9c4c4, 3], [165, 17, 0x8fb2a8, 7], [125, 9, 0x86a886, 13]].forEach(([rad, h, color, seed]) => {
+    [[210, 26, 0xb3c6d8, 3], [165, 17, 0x93b3bd, 7], [125, 9, 0x86b08c, 13]].forEach(([rad, h, color, seed]) => {
       const n = 160, pos = [], idx = [], rnd = rng(seed / 20);
       const ph = [rnd() * 6, rnd() * 6, rnd() * 6];
       for (let i = 0; i <= n; i++) {
         const a = (i / n) * Math.PI * 2;
         const y = h * (0.45 + 0.28 * Math.sin(a * 5 + ph[0]) + 0.17 * Math.sin(a * 11 + ph[1]) + 0.08 * Math.sin(a * 27 + ph[2]));
-        pos.push(Math.cos(a) * rad, -3, Math.sin(a) * rad, Math.cos(a) * rad, Math.max(h * 0.34, y), Math.sin(a) * rad);
+        pos.push(Math.cos(a) * rad, -70, Math.sin(a) * rad, Math.cos(a) * rad, Math.max(h * 0.34, y), Math.sin(a) * rad);
         if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
       }
       const g = new THREE.BufferGeometry();
@@ -91,7 +92,7 @@ export class World {
     gc.width = gc.height = 1024;
     const x = gc.getContext('2d'), rnd = rng(0.37);
     const grad = x.createRadialGradient(512, 512, 0, 512, 512, 512);
-    [[0, '#b08d5c'], [0.045, '#b89a68'], [0.075, '#9aa055'], [0.1, '#7f9a45'], [0.16, '#b7ad3d'], [0.4, '#d3bb45'], [1, '#d8cf8e']].forEach(([o, c]) => grad.addColorStop(o, c));
+    [[0, '#b08d5c'], [0.05, '#b99c6a'], [0.085, '#93a758'], [0.13, '#74a04c'], [0.3, '#7fae55'], [0.42, '#a9b850'], [0.6, '#cdbf55'], [1, '#cfd3a0']].forEach(([o, c]) => grad.addColorStop(o, c));
     x.fillStyle = grad;
     x.fillRect(0, 0, 1024, 1024);
     for (let i = 0; i < 9000; i++) {
@@ -130,7 +131,7 @@ export class World {
     const field = new THREE.InstancedMesh(q, fm, N);
     const o = new THREE.Object3D();
     for (let i = 0; i < N; i++) {
-      const a = rnd() * 6.2832, d = 13.5 + rnd() ** 1.7 * 75 + Math.sin(a * 3) * 1.6;
+      const a = rnd() * 6.2832, d = 36 + rnd() ** 1.3 * 62 + Math.sin(a * 5) * 3;
       o.position.set(Math.cos(a) * d, -0.05, Math.sin(a) * d);
       o.rotation.y = rnd() * 3.14;
       o.scale.setScalar(0.75 + rnd() * 0.6 + d * 0.006);
@@ -204,7 +205,7 @@ export class World {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.anisotropy = 8;
-    const m = (this.bark = new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 2.2, roughness: 0.95 }));
+    const m = (this.bark = new THREE.MeshStandardMaterial({ vertexColors: true, map: tex, bumpMap: tex, bumpScale: 2.2, roughness: 0.95 }));
     m.onBeforeCompile = (sh) => {
       sh.uniforms.uG = this.u.grow;
       sh.vertexShader = sh.vertexShader
@@ -222,7 +223,9 @@ export class World {
     const L = (this.L = layout(store, this.portrait));
     this.u.C.value.set(0, L.top - 2, 0);
 
-    const buf = { pos: [], nor: [], uv: [], mid: [], t: [], idx: [] };
+    const buf = { pos: [], nor: [], uv: [], mid: [], t: [], idx: [], col: [] };
+    const plain = new THREE.Color(1, 1, 1);
+    let tint = plain;
     const tube = (pts, radii, times, sides, lumps = 0) => {
       const base = buf.t.length;
       let len = 0;
@@ -241,6 +244,7 @@ export class World {
           buf.uv.push((s / sides) * around, len * 0.16);
           buf.mid.push(p.x, p.y, p.z);
           buf.t.push(times[i]);
+          buf.col.push(tint.r, tint.g, tint.b);
         }
         return { p, n, b, r: radii[i] };
       });
@@ -257,43 +261,47 @@ export class World {
     const rr = rng(0.21);
     for (let i = 0; i < 11; i++) {
       const a = (i / 11) * 6.283 + rr() * 0.35, l = 3.2 + rr() * 2.6, bend = (rr() - 0.5) * 1.3;
-      const at = (k) => new THREE.Vector3(Math.cos(a + bend * k * k) * (0.7 + k * l), 0.62 * (1 - k) ** 2.2 - 0.05 - k * 0.1 + 0.1 * Math.sin(k * 9) * (1 - k), Math.sin(a + bend * k * k) * (0.7 + k * l));
-      tube(span(14, at), span(14, (k) => 0.42 * (1 - k) ** 0.8 + 0.03), span(14, (k) => k * 0.2), 8, 0.05);
+      const at = (k) => new THREE.Vector3(Math.cos(a + bend * k * k) * (0.7 + k * l) * L.girth, 0.62 * (1 - k) ** 2.2 - 0.05 - k * 0.1 + 0.1 * Math.sin(k * 9) * (1 - k), Math.sin(a + bend * k * k) * (0.7 + k * l) * L.girth);
+      tube(span(14, at), span(14, (k) => L.girth * (0.42 * (1 - k) ** 0.8 + 0.03)), span(14, (k) => k * 0.2), 8, 0.05);
     }
 
     // branches, with twigs that carry the foliage
-    const leaves = [];
+    const lush = L.grow ** 0.45, leaves = [];
+    const bloom = (h) => (h.color ||= new THREE.Color(h.bloom));
     this.rings = new Map();
     const people = [...L.nodes.values()].map((n) => n.pos);
     const bareNear = (p) => people.some((q) => Math.abs(q.x - p.x) < 0.85 && Math.abs(q.y - p.y) < 0.75 && p.z > q.z - 0.35);
     for (const e of L.edges.values()) {
       const seg = Math.max(10, Math.round(e.L * 2.2));
       const at = (k) => {
-        const p = e.curve.getPoint(k), w = Math.sin(k * Math.PI) * 0.16;
-        return p.add(new THREE.Vector3(Math.sin(k * 7 + e.wob) * w, Math.cos(k * 6 + e.wob) * w, Math.sin(k * 5 + e.wob * 2) * w * 1.6));
+        const p = e.curve.getPoint(k), w = Math.sin(k * Math.PI) * 0.07;
+        return p.add(new THREE.Vector3(Math.sin(k * 7 + e.seed * 6) * w, Math.cos(k * 6 + e.seed * 6) * w, Math.sin(k * 5 + e.seed * 12) * w * 1.6));
       };
       const time = (k) => e.t0 + k * (e.t1 - e.t0);
       const rad = (k) => e.r1 + (e.r0 - e.r1) * (1 - k) ** 1.4;
+      tint = plain.clone().lerp(bloom(L.nodes.get(e.id).hue), 0.5);
       this.rings.set(e.id, tube(span(seg, at), span(seg, rad), span(seg, time), e.r0 > 0.25 ? 12 : 7, 0.03));
-      const rnd = rng(e.wob / 6 + 0.003);
-      const twigs = Math.round(Math.min(17, 6 + e.L * 1.15));
+      const rnd = rng(e.seed);
+      // Leaves gather where a branch ends, behind the name, so the branch itself stays readable.
+      const node = L.nodes.get(e.id), hue = bloom(node.hue);
+      const from0 = e.end ? 0.42 : 0.5, twigs = e.end ? (node.named ? 17 : 8) : 10;
       for (let i = 0; i < twigs; i++) {
-        const k = 0.24 + 0.78 * ((i + rnd() * 0.8) / twigs), k1 = Math.min(1, k);
-        const from = at(k1), out = from.clone().sub(L.C).normalize();
-        const dir = new THREE.Vector3(rnd() - 0.5, rnd() * 0.7 - 0.12, (rnd() - 0.5) * 2.1).normalize().addScaledVector(out, 0.55).normalize();
-        const len = 1 + rnd() * 1.7, tt = Math.min(0.84, time(k1));
-        const pt = (s) => from.clone().addScaledVector(dir, len * s).add(new THREE.Vector3(0, -0.28 * s * s * len, 0));
-        tube(span(5, pt), span(5, (s) => 0.045 * (1 - s) + 0.012), span(5, (s) => tt + s * 0.06), 5);
-        const count = small ? 20 : 38;
+        const k1 = from0 + (1 - from0) * ((i + rnd() * 0.6) / twigs), from = at(k1), out = node.out;
+        const side = i % 2 ? 1 : -1;
+        const dir = new THREE.Vector3(out.y * side, -out.x * side, 0).multiplyScalar(0.8 + rnd() * 0.4).addScaledVector(out, 0.5 + rnd() * 0.5).add(new THREE.Vector3(0, 0, -0.75 + rnd() * 0.7)).normalize();
+        const len = lush * (0.9 + rnd() * 1.5) * (node.named ? 1 : 0.6), tt = Math.min(0.84, time(k1));
+        const pt = (s) => from.clone().addScaledVector(dir, len * s).add(new THREE.Vector3(0, -0.2 * s * s * len, 0));
+        tube(span(5, pt), span(5, (s) => 0.04 * (1 - s) + 0.012), span(5, (s) => tt + s * 0.06), 5);
+        const count = small ? 26 : 46;
         for (let j = 0; j < count; j++) {
-          const s = 0.2 + 0.85 * Math.sqrt(rnd());
-          const p = pt(s).add(new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.5).multiplyScalar(1.25));
-          if (!bareNear(p)) leaves.push({ p, t: Math.min(0.86, tt + 0.05 + rnd() * 0.05), s: 0.36 + rnd() * 0.34, a: rnd() * 6.28, b: rnd() * 1.5 - 0.3, c: rnd() });
+          const s = 0.25 + 0.85 * Math.sqrt(rnd());
+          const p = pt(s).add(new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.8).multiplyScalar(1.15 * lush));
+          if (!bareNear(p)) leaves.push({ p, t: Math.min(0.86, tt + 0.05 + rnd() * 0.05), s: lush * (0.4 + rnd() * 0.34), a: rnd() * 6.28, b: rnd() * 1.5 - 0.3, c: rnd(), hue });
         }
       }
     }
     const g = new THREE.BufferGeometry();
-    for (const [k, v, n] of [['position', buf.pos, 3], ['normal', buf.nor, 3], ['uv', buf.uv, 2], ['aMid', buf.mid, 3], ['aT', buf.t, 1]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, n));
+    for (const [k, v, n] of [['position', buf.pos, 3], ['normal', buf.nor, 3], ['uv', buf.uv, 2], ['aMid', buf.mid, 3], ['aT', buf.t, 1], ['color', buf.col, 3]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, n));
     g.setIndex(buf.idx);
     const wood = new THREE.Mesh(g, this.barkMaterial());
     wood.castShadow = wood.receiveShadow = true;
@@ -305,7 +313,8 @@ export class World {
     if (!this.leafMat) { this.leafMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); this.sway(this.leafMat, 0.22); }
     this.foliage = this.instances(leaves, this.leafMat, this.leafGeo, (l) => {
       const c = new THREE.Color();
-      return c.setHSL(0.245 + l.c * 0.075, 0.46 + l.c * 0.12, 0.25 + ((l.c * 7) % 1) * 0.15);
+      c.setHSL(0.27 + l.c * 0.09, 0.46 + l.c * 0.1, 0.27 + ((l.c * 7) % 1) * 0.15);
+      return c.lerp(l.hue, (l.c * 13) % 1 < 0.42 ? 0.88 : 0.16); // flowers among the green
     });
 
     // one large leaf for each person, a second beside it for a husband or wife
@@ -314,12 +323,16 @@ export class World {
       if (n.onTrunk) continue;
       const t = L.edges.get(n.id).t1 - 0.03, person = store.get(n.id), sp = store.spouses(n.id);
       const lean = (n.angle || 0) * 0.35;
-      big.push({ id: n.id, p: n.pos.clone().add(new THREE.Vector3(0, 0, 0.2)), t, s: 1.25, face: lean + (sp.length ? 0.42 : 0), named: !!person.name });
-      sp.forEach((s, i) => big.push({ id: s.id, p: n.pos.clone().add(new THREE.Vector3(0.05, 0, 0.15 - i * 0.1)), t, s: 1.05, face: lean - 0.6 - i * 0.5, named: true, spouse: true }));
+      big.push({ id: n.id, p: n.pos.clone().add(new THREE.Vector3(0, 0, 0.2)), t, s: lush * (person.name ? 1.4 : 0.95), face: lean + (sp.length ? 0.42 : 0), named: !!person.name, hue: bloom(n.hue) });
+      sp.forEach((s, i) => big.push({ id: s.id, p: n.pos.clone().add(new THREE.Vector3(0.05, 0, 0.15 - i * 0.1)), t, s: lush * 1.05, face: lean - 0.6 - i * 0.5, named: true, spouse: true, hue: bloom(n.hue) }));
     }
-    if (!this.bigMat) { this.bigMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: veins(), emissive: 0x4a3400, emissiveIntensity: 0.55 }); this.sway(this.bigMat, 0.05); }
-    this.big = this.instances(big, this.bigMat, this.bigGeo, (l) => new THREE.Color(l.named ? (l.spouse ? 0xf3dc7a : 0xf7bd12) : 0xf4f0d8));
+    if (!this.bigMat) { this.bigMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: veins(), emissive: 0x2a2620, emissiveIntensity: 0.6 }); this.sway(this.bigMat, 0.05); }
+    this.big = this.instances(big, this.bigMat, this.bigGeo, (l) => (l.named ? (l.spouse ? l.hue.clone().lerp(plain, 0.45) : l.hue) : l.hue.clone().lerp(plain, 0.72)));
     this.bigIds = big.map((b) => b.id);
+
+    // a pale arc for each generation
+    this.arcMat ||= new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false });
+    for (const pts of L.arcs) this.tree.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 140, 0.035, 5), this.arcMat));
 
     this.sun.shadow.autoUpdate = false;
     this.sun.shadow.needsUpdate = true;
@@ -418,16 +431,35 @@ export class World {
     const d = Math.max(needH, needW) + 2;
     return { target: new THREE.Vector3(cx, (top + bottom) / 2, 0), pos: new THREE.Vector3(cx + d * 0.1, (top + bottom) / 2 + d * 0.03, d) };
   }
-  setLimits() { const o = this.overview(); this.controls.maxDistance = o.pos.distanceTo(o.target) * 1.25; }
+  setLimits() {
+    const o = this.overview(), d = o.pos.distanceTo(o.target);
+    this.controls.maxDistance = d * 1.2;
+    // A much larger family needs a wider landscape and a wider shadow.
+    const k = Math.max(1, (d * 1.2) / 88), reach = Math.max(30, this.L.box.maxX + 4), cam = this.sun.shadow.camera;
+    this.land.scale.set(k, 1 + (k - 1) * 0.6, k);
+    Object.assign(this.scene.fog, { near: 60 * k, far: 210 * k });
+    this.camera.far = 600 * k;
+    this.sun.position.set(-24, 38, 26).multiplyScalar(reach / 30);
+    Object.assign(cam, { left: -reach, right: reach, top: reach, bottom: -reach, far: 110 * (reach / 30) });
+    cam.updateProjectionMatrix();
+    this.camera.updateProjectionMatrix();
+    this.sun.shadow.needsUpdate = true;
+  }
 
   home(ms = 1500) { const o = this.overview(); this.fly(o.pos, o.target, ms); }
 
+  // Bring a person, their parent and their children into view together
   focus(id) {
     const n = this.L.nodes.get(this.store.anchor(id));
     if (!n) return;
-    const drop = n.onTrunk ? 0 : Math.min(this.portrait ? 0.6 : 3, Math.max(0, n.pos.y - this.L.top) * 0.4), d = n.onTrunk ? 14 : 18, side = THREE.MathUtils.clamp(n.pos.x * 0.03, -0.45, 0.45);
-    const at = n.pos.clone().add(new THREE.Vector3(-n.pos.x * drop * 0.06, -drop, 0));
-    this.fly(at.clone().add(new THREE.Vector3(Math.sin(side) * d, 0.8, Math.cos(side) * d)), at, 1400);
+    const set = [n, !(this.portrait && n.kids.length) && this.L.nodes.get(this.store.get(n.id).parent), ...n.kids.map((k) => this.L.nodes.get(k))].filter(Boolean);
+    const xs = set.map((q) => q.pos.x), ys = set.map((q) => q.pos.y);
+    const x0 = Math.min(...xs) - 2.6, x1 = Math.max(...xs) + 2.6, y0 = Math.min(...ys) - 1.8, y1 = Math.max(...ys) + 2.4;
+    const freeW = Math.max(200, this.w - this.pad.left - this.pad.right), freeH = Math.max(160, this.h - this.pad.top - this.pad.bottom);
+    const tan = Math.tan((this.camera.fov * Math.PI) / 360);
+    const d = Math.max(((y1 - y0) / 2 / tan) * (this.h / freeH), ((x1 - x0) / 2 / tan) * (this.h / freeW), 15) + 1;
+    const at = new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, n.pos.z);
+    this.fly(at.clone().add(new THREE.Vector3(at.x * 0.012 * d, 0.6, d)), at, 1400);
   }
 
   zoom(k) {
@@ -484,6 +516,7 @@ export class World {
       this.sun.shadow.intensity = THREE.MathUtils.smoothstep(g, 0.35, 0.95);
       if (g >= 1) this.growing = false;
     }
+    this.arcMat.opacity = 0.5 * THREE.MathUtils.smoothstep(this.u.grow.value, 0.7, 1);
     if (this.vine) { const on = this.vineMat.uniforms.uOn; on.value = Math.min(1, on.value + dt / 1.6); }
     if (this.flight) {
       const f = this.flight;

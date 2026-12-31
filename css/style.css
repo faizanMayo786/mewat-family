@@ -34,20 +34,44 @@ ul,ol{list-style:none}
 .tag{position:absolute;left:0;top:0;display:flex;direction:ltr;align-items:center;white-space:nowrap;will-change:transform;transition:opacity .25s}
 .tag.off{opacity:0;visibility:hidden}
 .tag button{pointer-events:auto}
-.tag .nm{background:var(--paper);border-radius:99px;padding:5px 13px 6px;font-size:16px;font-weight:700;line-height:1.2;box-shadow:var(--shadow);transition:background .15s}
-[lang=ur] .tag .nm{font-size:14px;line-height:1.9;padding:1px 14px 5px}
-.tag .nm small{font:inherit;font-weight:500;color:var(--soft)}
-.tag .nm:hover{background:var(--mustard-l)}
-.tag.root .nm{background:var(--green);color:#fff;font-size:18px;padding:7px 18px 8px}
-.tag.on .nm{background:var(--mustard);color:var(--ink)}
-.tag.line:not(.on):not(.root) .nm{background:var(--mustard-l)}
-.tag.bud .nm{background:rgb(251 252 247/.82);font-weight:500;color:var(--soft);box-shadow:none;outline:1.5px dashed #8b9a80;outline-offset:-1.5px}
-.tag.bud .nm:hover{background:var(--paper);color:var(--ink)}
-.plus{position:relative;width:28px;height:28px;margin-inline-start:4px;border-radius:50%;background:var(--mustard);box-shadow:var(--shadow);display:grid;place-items:center;flex:none;transition:background .15s,transform .15s}
-.plus::after{content:"";position:absolute;inset:-8px -8px -8px -2px}
+.tag{--hue:var(--green);background:var(--paper);border-radius:99px;box-shadow:0 0 0 2px var(--hue),var(--shadow)}
+.tag .nm{padding:5px 14px 6px;font-size:16px;line-height:1.15;border-radius:99px;text-align:center}
+.tag b{display:block;font-weight:700}
+.tag small{display:block;font-size:14px;font-weight:500;color:var(--soft)}
+[lang=ur] .tag .nm{font-size:14px;line-height:1.9;padding:0 14px 4px}
+[lang=ur] .tag small{font-size:12px;line-height:1.7}
+.tag:hover{background:var(--mustard-l)}
+.tag.head,.tag.root,.tag.on{background:var(--hue);color:#fff}
+.tag.head small,.tag.on small{color:#fff}
+.tag.head .nm{font-size:17px}
+[lang=ur] .tag.head .nm{font-size:15px}
+.tag.root .nm{font-size:20px;padding:8px 20px 9px}
+[lang=ur] .tag.root .nm{font-size:17px;padding:2px 20px 7px}
+.tag.on{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--hue),var(--shadow);z-index:1}
+.tag.leaf .nm{padding-inline-end:6px}
+.tag.dim{opacity:.35}
+.tag.off{opacity:0}
+.tag.bud{background:rgb(255 255 255/.88);box-shadow:none;outline:1.5px dashed var(--hue);outline-offset:-1px}
+.tag.bud .nm{font-size:15px;font-weight:500;color:var(--hue)}
+.tag.bud:hover{background:#fff}
+.plus{position:relative;width:26px;height:26px;margin:4px;margin-inline-start:0;border-radius:50%;background:var(--mustard);color:var(--ink);display:grid;place-items:center;flex:none;transition:background .15s,transform .15s}
+.plus::after{content:"";position:absolute;inset:-9px -9px -9px -3px}
 .plus:hover{background:var(--mustard-d);transform:scale(1.1)}
-.plus svg{width:14px;height:14px}
+.plus svg{width:13px;height:13px}
+
+.more{display:none;position:absolute;top:-15px;left:50%;transform:translateX(-50%);background:var(--mustard);color:var(--ink);border-radius:99px;padding:1px 8px;font-size:13px;font-weight:800;line-height:1.35;direction:ltr;pointer-events:none}
+.tag.closed .more{display:block}
 svg{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+/* generations: top of the list is the top of the tree */
+#gens{position:fixed;z-index:9;inset-inline-start:22px;top:50%;transform:translateY(-50%);display:grid;gap:5px}
+#gens button{display:flex;align-items:center;gap:9px;min-height:40px;border-radius:99px;padding:4px;padding-inline-end:14px;font-weight:700;background:rgb(251 252 247/.72);transition:background .15s}
+#gens i{font-style:normal;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--paper);font-weight:800;line-height:1;direction:ltr}
+#gens button:not([aria-pressed=true]):hover{background:var(--paper)}
+#gens [aria-pressed=true]{background:var(--green);color:#fff}
+#gens [aria-pressed=true] i{background:var(--mustard);color:var(--ink)}
+[lang=ur] #gens button{font-size:14px;line-height:1.8}
+body.listing #gens,body.open #gens{display:none}
 
 /* chrome */
 header{position:fixed;inset:0 0 auto;z-index:10;display:grid;grid-template-columns:1fr minmax(220px,340px) auto;gap:14px;align-items:start;padding:18px 22px;pointer-events:none}
@@ -93,7 +117,8 @@ h1{font-size:34px;font-weight:800;line-height:1.05;letter-spacing:-.015em;color:
 .x svg{width:18px;height:18px}
 #card h2{font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}
 [lang=ur] #card h2{font-size:23px;line-height:2;letter-spacing:0}
-#card .alt{font-size:19px;color:var(--green);line-height:2.1}
+#card::before{content:"";position:absolute;inset:0 0 auto;height:7px;background:var(--hue)}
+#card .alt{font-size:19px;color:var(--hue);line-height:2.1}
 #card .alt.lat{font-size:19px;line-height:1.4}
 .meta{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--soft);margin-block-start:6px}
 #card h3{font-size:18px;font-weight:800;margin:28px 0 8px}
@@ -105,8 +130,8 @@ h1{font-size:34px;font-weight:800;line-height:1.05;letter-spacing:-.015em;color:
 .warn{margin-block-start:16px;background:var(--mustard-l);border-radius:var(--r);padding:11px 15px;line-height:1.4;font-size:16px}
 .warn b{display:block}
 .note{color:var(--soft);font-size:16px}
-.line{position:relative}
 ol.line li{position:relative;padding-inline-start:30px}
+ol.line li:not(:first-child):not(:last-child)::before{border-color:var(--hue)}
 ol.line li::before{content:"";position:absolute;inset-inline-start:6px;top:15px;width:12px;height:12px;border-radius:50%;background:var(--paper);border:3px solid var(--mustard-d);z-index:1}
 ol.line li:not(:last-child)::after{content:"";position:absolute;inset-inline-start:10.5px;top:22px;height:100%;width:3px;background:var(--mustard)}
 ol.line li:first-child::before{background:var(--mustard-d)}
@@ -165,7 +190,7 @@ dialog::backdrop{background:rgb(22 48 34/.5)}
 /* list view */
 #list{position:fixed;inset:0;z-index:4;overflow:auto;background:var(--paper);padding:128px 22px 110px;outline:0}
 #list>ul{max-width:760px;margin:auto}
-#list ul ul{margin-inline-start:15px;border-inline-start:2px solid var(--line);padding-inline-start:16px}
+#list ul ul{margin-inline-start:15px;border-inline-start:3px solid var(--hue);padding-inline-start:16px}
 #list li{padding-block:1px}
 #list .rw{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-block:3px}
 #list .rw button.p{min-height:44px;font-weight:700;font-size:19px;text-align:start;padding:3px 8px;margin-inline-start:-8px;border-radius:8px}
@@ -194,7 +219,10 @@ body.listing #cam,body.listing #hint,body.listing #tags{display:none}
   body.open .find{visibility:hidden}
   #hint{bottom:74px;inset-inline-start:12px;left:auto;transform:none;white-space:normal;max-width:calc(100vw - 24px);border-radius:14px;line-height:1.3;font-size:15px}
   [dir=ltr] #hint{left:12px;right:auto}
-  .tag .nm{font-size:15px;padding:4px 11px 5px}.tag.root .nm{font-size:16px;padding:6px 15px}
+  .tag .nm{font-size:14.5px;padding:4px 10px 5px}.tag small{font-size:12.5px}.tag.head .nm{font-size:15px}.tag.root .nm{font-size:17px;padding:6px 16px 7px}
+  .tag.leaf .nm{padding-inline-end:4px}.plus{width:24px;height:24px;margin:3px;margin-inline-start:0}
+  #gens{inset-inline:12px;top:123px;transform:none;display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:6px;overflow-x:auto;padding-block:1px}
+  #gens button{flex:none}#gens button:not([aria-pressed=true]){padding:3px}#gens button:not([aria-pressed=true]) span{display:none}
   #card{inset:auto 0 0;width:100%;height:56dvh;border-radius:20px 20px 0 0;padding:20px 20px 28px;animation-name:up!important}
   body.open #cam,body.open #hint,body.open #bar{display:none}
   #list{padding:134px 14px 90px}

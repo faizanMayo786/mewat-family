@@ -3,6 +3,7 @@
 A 3D family tree in the browser. It starts from Khairati Khan of Shikarpur and is meant to grow back to older roots and out to the wider community.
 
 - **Look around:** drag to turn, pinch or scroll to zoom, tap a name to open that person. A golden vine shows their line down to the root.
+- **Follow the generations:** each generation sits on its own arc and each family branch has its own colour. The numbered buttons pick out one generation; a yellow +N on a name means that many children are waiting to be opened.
 - **Add someone:** tap a plus on a leaf, or a dashed "Add name" leaf. The form asks one thing at a time.
 - **List view, search, English and Urdu** are always one tap away.
 

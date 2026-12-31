@@ -4,7 +4,7 @@ import { t, pick, other, fullName, tagName, lateWord, getLang, setLang } from '.
 const $ = (id) => document.getElementById(id);
 const phone = matchMedia('(max-width: 720px)');
 const store = new Store();
-let world = null, open = null, listing = false, tags = [], projected = null;
+let world = null, open = null, listing = false, tags = [], groups = [], gen = 0, projected = null;
 
 // Small element builder. Text always goes in as text, never as markup.
 function el(tag, props = {}, ...kids) {
@@ -47,68 +47,145 @@ function labels() {
 }
 
 // ---------- names on the tree ----------
+// Names appear in family groups: either all the brothers and sisters fit, or their
+// parent carries a small count instead. Nobody goes missing without a sign.
+const hueOf = (id) => world?.L.nodes.get(store.anchor(id))?.hue.ink || 'var(--green)';
+
 function buildTags() {
   $('tags').replaceChildren();
-  tags = [];
+  tags = []; groups = [];
   if (!world) return;
-  for (const n of world.L.nodes.values()) {
-    const p = store.get(n.id), sp = store.spouses(n.id);
-    const name = el('button', { class: 'nm', type: 'button', dir: 'auto', onclick: () => (p.name ? select(n.id) : wizard({ edit: n.id })) }, (p.name ? '' : '+ ') + tagName(p));
-    if (sp.length && p.name) name.append(el('small', {}, ` ${t('and')} ${sp.map((s) => pick(s.short || s.name)).join(', ')}`));
-    const e = el('div', { class: `tag off${n.id === store.root ? ' root' : ''}${p.name ? '' : ' bud'}`, dir: document.documentElement.dir }, name);
-    if (p.name && !n.kids.length) e.append(el('button', { class: 'plus', type: 'button', 'aria-label': t('plus', fullName(p)), title: t('plus', fullName(p)), onclick: () => wizard({ to: n.id }) }, icon('plus')));
-    $('tags').append(e);
-    tags.push({ id: n.id, e, n, p, w: 0, h: 0, shown: false });
+  const { nodes } = world.L, crown = nodes.get(world.L.crown).depth, byParent = new Map();
+  const add = (parent, tag) => { (byParent.get(parent) || byParent.set(parent, []).get(parent)).push(tag); tags.push(tag); $('tags').append(tag.e); };
+  for (const n of nodes.values()) {
+    const p = store.get(n.id), sp = store.spouses(n.id), kind = n.id === store.root ? ' root' : n.head ? ' head' : '';
+    if (!p.name) {
+      const e = el('div', { class: 'tag off bud', style: `--hue:${n.hue.ink}` }, el('button', { class: 'nm', type: 'button', dir: 'auto', onclick: () => wizard({ edit: n.id }) }, `+ ${t(p.sex === 'f' ? 'daughter' : 'son')}`));
+      add(`${p.parent}?`, { id: n.id, e, pos: n.pos, bud: true });
+      continue;
+    }
+    const leaf = !n.kids.length;
+    const name = el('button', { class: 'nm', type: 'button', onclick: () => select(n.id) }, el('b', { dir: 'auto' }, tagName(p)), sp.length > 0 && el('small', { dir: 'auto' }, `${t('and')} ${sp.map((s) => pick(s.short || s.name)).join(', ')}`));
+    const e = el('div', { class: `tag off${kind}${leaf ? ' leaf' : ''}`, dir: document.documentElement.dir, style: `--hue:${n.hue.ink}` }, name,
+      leaf && el('button', { class: 'plus', type: 'button', 'aria-label': t('plus', fullName(p)), title: t('plus', fullName(p)), onclick: () => wizard({ to: n.id }) }, icon('plus')),
+      !leaf && el('span', { class: 'more', 'aria-hidden': 'true' }, `+${n.kids.length}`));
+    // Names on the outer boughs hang outwards, away from the trunk.
+    const lean = !n.onTrunk && n.depth === crown + 1 && Math.abs(n.angle) > 0.75 ? Math.sign(n.angle) : 0;
+    add(n.onTrunk ? `^${n.id}` : p.parent, { id: n.id, e, pos: n.pos, trunk: n.onTrunk, lean, badgeEl: e.querySelector('.more') });
   }
-  for (const g of tags) { g.w = g.e.offsetWidth; g.h = g.e.offsetHeight; }
+  // One quiet label stands for all the children whose names are still missing.
+  for (const n of nodes.values()) {
+    const buds = n.kids.map((k) => nodes.get(k)).filter((k) => !k.named);
+    if (!buds.length) continue;
+    const mid = buds[Math.floor((buds.length - 1) / 2)];
+    const e = el('div', { class: 'tag off bud', style: `--hue:${mid.hue.ink}` }, el('button', { class: 'nm', type: 'button', dir: 'auto', onclick: () => select(n.id) }, t('missing', buds.length)));
+    add(`${n.id}*`, { id: mid.id, e, pos: mid.pos.clone().lerp(buds.at(-1).pos, 0.25), bud: true, count: buds.length });
+  }
+  for (const g of tags) { g.w = g.e.offsetWidth; g.h = g.e.offsetHeight; g.shown = false; }
+  for (const [key, list] of byParent) groups.push({ key, parent: key.replace(/[?*^]/g, ''), mode: /[?*^]/.exec(key)?.[0] || '', list, level: nodes.get(list[0].id).depth });
   markLine();
+  buildGens();
 }
 
 function markLine() {
-  const line = open ? store.line(open).map((p) => p.id) : [];
-  const me = open && store.anchor(open);
+  const line = open ? store.line(open).map((p) => p.id) : [], me = open && store.anchor(open);
   for (const g of tags) {
-    g.e.classList.toggle('line', line.includes(g.id));
-    g.e.classList.toggle('on', g.id === me);
-    g.rank = g.id === me ? 0 : g.id === store.root ? 1 : line.includes(g.id) ? 2 + line.indexOf(g.id) * 0.01 : me && (g.p.parent === me) ? 3 : 4 + g.n.depth + (g.p.name ? 0 : 0.5);
+    g.e.classList.toggle('line', !g.bud && line.includes(g.id));
+    g.e.classList.toggle('on', !g.bud && g.id === me);
+    g.e.classList.toggle('dim', !!gen && world.L.nodes.get(g.id).depth + 1 !== gen);
   }
-  tags.sort((a, b) => a.rank - b.rank);
+  const small = phone.matches, mine = me && store.get(me).parent;
+  for (const g of groups) {
+    const inLine = g.list.some((x) => !x.bud && line.includes(x.id));
+    // With a person open: only their line, their children and their brothers and sisters.
+    g.use = me ? (g.mode === '*' ? false : g.mode === '?' ? g.parent === me : inLine || g.parent === me) : g.mode !== '?';
+    g.only = me && inLine && (small || g.parent !== mine) && g.parent !== me ? line : null;
+    g.loose = (gen && gen === g.level + 1) || g.level === world.L.nodes.get(world.L.crown).depth + 1 || inLine || g.mode === '?' || g.parent === me || g.list.some((x) => world.L.nodes.get(x.id).head);
+    g.rank = g.mode === '^' ? 0 : inLine ? 1 + g.level * 0.01 : g.parent === me ? 2 : 3 + g.level + (g.mode ? 6 : 0) - (gen === g.level + 1 ? 20 : 0);
+    if (inLine) g.list.sort((a, b) => line.includes(b.id) - line.includes(a.id));
+  }
+  groups.sort((a, b) => a.rank - b.rank);
 }
 
-// Place every name, hiding the ones that would sit on top of a more important one.
+const STEPS = [[0, 0], [0.55, 0], [-0.55, 0], [1.05, 0], [-1.05, 0]], FAR = [[1.6, 0], [-1.6, 0], [2.15, 0], [-2.15, 0]];
 function placeTags() {
   if (listing) return;
-  const ready = world.u.grow.value, taken = [];
-  const free = { l: world.pad.left, r: world.w - world.pad.right, b: world.h - world.pad.bottom };
-  for (const g of tags) {
-    const at = world.project(g.n.pos, projected);
-    let ok = !!at && ready >= (g.n.onTrunk ? 0.15 : world.L.edges.get(g.id).t1);
-    if (ok) {
-      const x = Math.round(at.x - g.w / 2), y = Math.round(at.y + (g.n.onTrunk ? -g.h / 2 : 3));
-      const top = phone.matches ? 122 : 76;
-      ok = x > free.l + 2 && x + g.w < free.r - 2 && y > top && y + g.h < free.b - (phone.matches && open ? 4 : 64);
-      const m = g.shown ? 1 : 5; // a little stickiness, so names do not flicker
-      if (ok) ok = !taken.some((o) => x < o.x + o.w + m && x + g.w + m > o.x && y < o.y + o.h + m && y + g.h + m > o.y);
-      if (ok) { taken.push({ x, y, w: g.w, h: g.h }); g.e.style.transform = `translate(${x}px,${y}px)`; }
+  const { nodes, edges } = world.L, ready = world.u.grow.value, taken = [], small = phone.matches;
+  const free = { l: world.pad.left + 3, r: world.w - world.pad.right - 3, t: open ? 8 : small ? 168 : 78, b: world.h - world.pad.bottom - (small && open ? 4 : 64) };
+  const clash = (g, m, list) => list.some((o) => g.x < o.x + o.w + m && g.x + g.w + m > o.x && g.y < o.y + o.h + m && g.y + g.h + m > o.y);
+  const visible = new Set();
+  for (const f of groups) {
+    if (!f.use) continue;
+    // Children are named only once their parent is.
+    if (!open && !gen && f.mode !== '^' && ![...visible].some((g) => g.id === f.parent)) continue;
+    const here = [];
+    let fits = true;
+    for (const g of f.list) {
+      g.now = false;
+      if (f.only && !f.only.includes(g.id)) continue;
+      const at = world.project(g.pos, projected);
+      if (!at || ready < (g.trunk ? 0.15 : edges.get(g.id).t1)) continue;
+      g.x = Math.round(at.x - g.w * (0.5 - (g.lean || 0) * 0.38)); g.y = Math.round(at.y + (g.trunk ? -g.h / 2 : 3));
+      if (g.x + g.w < free.l || g.x > free.r || g.y < free.t - 30 || g.y + g.h > free.b + 30) { if (!(g.trunk && !open)) { if (!open) fits = false; continue; } }
+      // Near an edge, slide in rather than vanish.
+      g.x = Math.max(free.l, Math.min(free.r - g.w, g.x)); g.y = Math.max(free.t, Math.min(free.b - g.h, g.y));
+      // If the spot is taken, a small step up or down is still clearly the same leaf.
+      const { x, y } = g, side = Math.sign(nodes.get(g.id).angle || 0) * 0.45;
+      const steps = [g.step || STEPS[0], ...STEPS, ...STEPS.map(([k]) => [k, side]), ...(f.loose || f.mode === '*' ? FAR : [])];
+      const ok = steps.some((k) => {
+        g.x = x + Math.round(k[1] * g.w); g.y = y + Math.round(k[0] * g.h); g.step = k;
+        return g.x >= free.l && g.x + g.w <= free.r && g.y >= free.t && g.y + g.h <= free.b && !clash(g, g.shown ? 1 : 4, taken) && !clash(g, g.shown ? 1 : 4, here);
+      });
+      if (!ok) g.step = null;
+      if (ok) here.push(g); else fits = false;
     }
-    if (ok !== g.shown) { g.shown = ok; g.e.classList.toggle('off', !ok); }
+    if (!fits && !f.loose) continue;
+    for (const g of here) { taken.push(g); visible.add(g); }
   }
+  for (const g of tags) {
+    const on = visible.has(g);
+    if (on) g.e.style.transform = `translate(${g.x}px,${g.y}px)`;
+    if (on !== g.shown) { g.shown = on; g.e.classList.toggle('off', !on); }
+  }
+  for (const g of tags) if (!g.bud) {
+    const kids = nodes.get(g.id).kids;
+    if (!kids.length) continue;
+    let seen = 0;
+    for (const f of groups) if (f.parent === g.id) for (const k of f.list) if (k.shown) seen += f.mode === '*' ? k.count : 1;
+    const hidden = open && seen ? 0 : kids.length - seen;
+    if (g.hidden !== hidden) { g.hidden = hidden; g.e.classList.toggle('closed', hidden > 0); g.badgeEl.textContent = `+${hidden}`; }
+  }
+}
+
+// ---------- generations ----------
+function buildGens() {
+  const depth = Math.max(...[...world.L.nodes.values()].map((n) => n.depth)) + 1;
+  if (gen > depth) gen = 0;
+  $('gens').setAttribute('aria-label', t('gens'));
+  $('gens').replaceChildren(...Array.from({ length: depth }, (_, i) => {
+    const label = t('genName')[i] || t('gen', i + 1);
+    return el('button', { type: 'button', 'aria-pressed': String(gen === i + 1), 'aria-label': `${i + 1}. ${label}`, onclick: () => {
+      gen = gen === i + 1 ? 0 : i + 1;
+      hintDone();
+      buildGens(); markLine(); world.home();
+    } }, el('i', {}, String(i + 1)), el('span', {}, label));
+  }).reverse());
 }
 
 // ---------- person card ----------
-const chip = (p) => el('button', { class: `chip${p.name ? '' : ' bud'}`, type: 'button', onclick: () => (p.name ? select(p.id) : wizard({ edit: p.id })) }, p.name ? fullName(p) : tagName(p));
+const chip = (p) => el('button', { class: `chip${p.name ? '' : ' bud'}`, type: 'button', onclick: () => (p.name ? select(p.id) : wizard({ edit: p.id })) }, p.name ? fullName(p) : `+ ${tagName(p)}`);
 function kin(label, people) { return people.length ? el('div', {}, el('dt', {}, label), el('dd', {}, people.map(chip))) : null; }
 
 function select(id, { fly = true } = {}) {
   const p = store.get(id);
   if (!p) return;
   if (!p.name) return wizard({ edit: id });
-  open = id;
+  open = id; gen = 0;
   document.body.classList.add('open');
   history.replaceState(null, '', `#${id}`);
   renderCard();
   $('card').scrollTop = 0;
-  if (world) { pad(); world.highlight(id); markLine(); if (fly && !listing) world.focus(id); }
+  if (world) { pad(); world.highlight(id); markLine(); buildGens(); if (fly && !listing) world.focus(id); }
   hintDone();
 }
 
@@ -167,21 +244,22 @@ function renderCard() {
         store.remove(p.id); changed(); store.get(next)?.name ? select(next) : closeCard();
       } }, t('undo'))),
   ].filter(Boolean));
+  c.style.setProperty('--hue', hueOf(open));
   c.hidden = false;
 }
 
 function pad() {
   if (!world) return;
   const rtl = getLang() === 'ur';
-  if (phone.matches) world.setPad(open ? { top: 60, bottom: innerHeight * 0.56 } : { top: 118, bottom: 60 });
-  else world.setPad(open ? { [rtl ? 'left' : 'right']: 400, top: 40 } : { top: 70, bottom: 20 });
+  if (phone.matches) world.setPad(open ? { top: 60, bottom: innerHeight * 0.56 } : { top: 166, bottom: 60 });
+  else world.setPad(open ? { [rtl ? 'left' : 'right']: 400, top: 40 } : { top: 70, bottom: 56, [rtl ? 'right' : 'left']: 190 });
 }
 
 // ---------- list ----------
 function renderList() {
   const row = (p) => {
     const kids = store.children(p.id), sp = store.spouses(p.id);
-    return el('li', {},
+    return el('li', { style: `--hue:${hueOf(p.id)}` },
       el('div', { class: `rw${p.name ? '' : ' bud'}` },
         el('button', { class: 'p', type: 'button', onclick: () => select(p.id) }, p.name ? fullName(p) : `+ ${tagName(p)}`),
         sp.map((s) => el('button', { class: 'p sp', type: 'button', onclick: () => select(s.id) }, `${t('and')} ${fullName(s)}`)),
@@ -332,7 +410,7 @@ function changed() {
 
 // ---------- start ----------
 function wire() {
-  $('lang').onclick = () => { setLang(getLang() === 'en' ? 'ur' : 'en'); labels(); pad(); buildTags(); if (open) renderCard(); if (listing) renderList(); };
+  $('lang').onclick = () => { $('toast').hidden = true; setLang(getLang() === 'en' ? 'ur' : 'en'); labels(); pad(); buildTags(); if (open) renderCard(); if (listing) renderList(); };
   $('v-tree').onclick = () => view(false);
   $('v-list').onclick = () => view(true);
   $('skip').onclick = (e) => { e.preventDefault(); view(true); $('list').focus(); };
@@ -357,10 +435,10 @@ function wire() {
   $('gl').addEventListener('pointerup', (e) => {
     if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 7) { down = null; return hintDone(); }
     down = null;
-    const id = world.pickAt(e.clientX, e.clientY);
+    const id = world?.pickAt(e.clientX, e.clientY);
     if (id) select(id);
   });
-  $('gl').addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' && !e.buttons) $('gl').style.cursor = world.pickAt(e.clientX, e.clientY) ? 'pointer' : 'grab'; });
+  $('gl').addEventListener('pointermove', (e) => { if (world && e.pointerType === 'mouse' && !e.buttons) $('gl').style.cursor = world.pickAt(e.clientX, e.clientY) ? 'pointer' : 'grab'; });
   addEventListener('resize', () => { pad(); if (world && world.L !== lastL) buildTags(); });
 }
 let lastL = null;
@@ -391,4 +469,4 @@ try {
   view(true);
 }
 route();
-if (location.search.includes('debug')) window.__app = { world, store, select };
+if (location.search.includes('debug')) window.__app = { world, store, select, dump: () => tags.map((g) => [g.id, g.x, g.y, g.w, g.h, g.shown]) };
