@@ -138,6 +138,23 @@ html[lang=ur] .dates a::before{top:24px}
 .counts dt{font-size:15px;color:var(--soft)}.counts dd{margin:0;font-weight:800;font-size:18px}
 .ask{margin-top:22px;padding:18px 20px;border-radius:var(--r);background:var(--mustard-l);max-width:70ch}
 
+/* the 1911 table: rows on a wide screen, cards on a phone */
+.old{margin-top:34px}.old>p{max-width:70ch}
+.old table{width:100%;border-collapse:collapse;margin-top:12px}
+.old th,.old td{text-align:start;vertical-align:top;padding:9px 14px 9px 0;border-bottom:1px solid var(--line);line-height:1.4}
+[dir=rtl] .old th,[dir=rtl] .old td{padding:9px 0 9px 14px}
+.old thead th{color:var(--soft);font-size:16px}
+.old th i{font-style:normal;font-weight:500;color:var(--soft);display:inline-block;min-width:1.7em}
+.old th small{display:block;font-weight:500;font-size:15px;color:var(--soft)}
+.old ul{list-style:none;margin-top:12px;padding:0}
+@media(max-width:700px){
+  .old thead{display:none}.old tr:not([hidden]),.old table,.old tbody{display:block}
+  .old tr{padding-block:10px;border-bottom:1px solid var(--line)}
+  .old tbody th,.old tbody td{display:block;border:0;padding:2px 0!important}
+  .old tbody th{font-size:19px}
+  .old td:empty{display:none}
+  .old td::before{content:attr(data-l) ": ";color:var(--soft)}
+}
 @media(max-width:700px){
   .entry{grid-template-columns:1fr}
   .e-side{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:0 14px}

@@ -1,4 +1,4 @@
-import { SOURCES, CHAPTERS, BANS, PALS, GOTS, GOT_LEADS, TIMELINE, READING } from './history-data.js';
+import { SOURCES, CHAPTERS, BANS, PALS, GOTS, GOT_LEADS, OLD_GOTS, TIMELINE, READING } from './history-data.js';
 
 const T = {
   en: {
@@ -11,10 +11,11 @@ const T = {
     src: (n) => (n === 1 ? '1 source' : `${n} sources`), empty: 'This chapter has no entry of that kind.',
     kind: { academic: 'academic work', primary: 'official or original record', colonial: 'British colonial record', press: 'newspaper or magazine', encyclopedia: 'encyclopedia', community: 'community page' },
     tree: 'Ban, pal and got', treeNote: 'The line of descent beside each group is what the pal claims. It is not proven ancestry.', ban: 'Line', gots: (n) => (n === 1 ? '1 got' : `${n} gots`), findClan: 'Find your got or pal', openAll: 'Open all', closeAll: 'Close all',
-    also: 'Also written', leading: 'Leading villages', leadingNote: 'from a 2023 article', villages: 'Villages, by list', list: { hussain: 'Hussain 2022', awaz: 'Awaz 2023', powlett: 'Alwar only, 1878' }, noList: 'not given', thirteenth: 'The thirteenth, called pallakra',
+    also: 'Also written', leading: 'Leading villages', leadingNote: 'from a 2023 article', villages: 'Villages, by list', story: 'How the pal began, by tradition', storyNote: 'as written down in 1911 and 1878', list: { rose: 'Rose 1911', hussain: 'Hussain 2022', awaz: 'Awaz 2023', powlett: 'Alwar only, 1878' }, noList: 'not given', thirteenth: 'The thirteenth, called pallakra',
     gotsIn: 'Gots', one: 'found in one list only', unsure: 'pal not certain', noPal: 'Gots with no pal given', leads: 'Names found only in an uncited table on Wikipedia, so not counted here:',
+    old: 'The 52 gots as printed in 1911', oldNote: 'H. A. Rose’s glossary gives a home village for most gots. The pals are counted among the 52. He traces the Tomar gots (he writes Tunwar) to Delhi, the Jadu and most Badgujar gots to Mathura and the Chauhan gots to Ajmer. Spellings are his, and some place names are hard to read in the scans. Search above to find your got here too.', oldHead: ['Got', 'Claimed line', 'Village it came from', 'Main villages'], maybe: (x) => `perhaps the same as ${x}`,
     tableNote: 'Which got belongs to which pal comes from one table, printed in 2022 without its source. Your family’s own knowledge may be better. A dotted outline means the got appears in one list only.', ask: 'Is your got missing or in the wrong pal?', askBody: 'Tell the person who sent you this page. A name from an elder, with the village it comes from, is worth recording.',
-    reading: 'Books and papers to read', readingNote: 'Start at the top. The first five can be read online for free.', free: 'free online', library: 'buy or library', made: 'How this was checked',
+    reading: 'Books and papers to read', readingNote: 'Start at the top. Each one says whether you can read it online for free.', free: 'free online', library: 'buy or library', made: 'How this was checked',
     madeBody: ['The entries were collected with AI research agents from books, papers, gazetteers, census tables, newspapers and community pages. A second set of agents then went back to the sources and tried to prove each entry wrong. About half were corrected and some were removed.', 'Many sources could be read only in part, and several books only through what others say about them. If you study from this page, open the source before you quote it.'],
     enOnly: '',
   },
@@ -28,10 +29,11 @@ const T = {
     src: (n) => `${n} حوالے`, empty: 'اس باب میں اس قسم کی کوئی بات نہیں۔',
     kind: { academic: 'علمی تحقیق', primary: 'سرکاری یا اصل ریکارڈ', colonial: 'انگریز دور کا ریکارڈ', press: 'اخبار یا رسالہ', encyclopedia: 'انسائیکلوپیڈیا', community: 'برادری کا صفحہ' },
     tree: 'بنس، پال اور گوت', treeNote: 'ہر گروہ کے ساتھ لکھا نسب پال کا اپنا دعویٰ ہے، ثابت شدہ نسب نہیں۔', ban: 'بنس', gots: (n) => `${n} گوتیں`, findClan: 'اپنی گوت یا پال تلاش کریں', openAll: 'سب کھولیں', closeAll: 'سب بند کریں',
-    also: 'دوسرے ہجے', leading: 'چودھر کے گاؤں', leadingNote: '2023 کے ایک مضمون سے', villages: 'گاؤں کی تعداد', list: { hussain: 'حسین 2022', awaz: 'آواز 2023', powlett: 'صرف الور، 1878' }, noList: 'درج نہیں', thirteenth: 'تیرہویں پال، جسے پلاکڑا کہتے ہیں',
+    also: 'دوسرے ہجے', leading: 'چودھر کے گاؤں', leadingNote: '2023 کے ایک مضمون سے', villages: 'گاؤں کی تعداد', story: 'پال کیسے بنی، روایت کے مطابق', storyNote: 'جیسے 1911 اور 1878 میں لکھا گیا', list: { rose: 'روز 1911', hussain: 'حسین 2022', awaz: 'آواز 2023', powlett: 'صرف الور، 1878' }, noList: 'درج نہیں', thirteenth: 'تیرہویں پال، جسے پلاکڑا کہتے ہیں',
     gotsIn: 'گوتیں', one: 'صرف ایک فہرست میں', unsure: 'پال یقینی نہیں', noPal: 'وہ گوتیں جن کی پال درج نہیں', leads: 'یہ نام صرف ویکیپیڈیا کی ایک بے حوالہ فہرست میں ملے، اس لیے شمار نہیں کیے گئے:',
+    old: 'باون گوتیں، جیسے 1911 میں چھپیں', oldNote: 'ایچ اے روز کی کتاب میں اکثر گوتوں کا آبائی گاؤں درج ہے۔ باون میں پالیں بھی شامل ہیں۔ وہ تومر گوتوں کی اصل دہلی، جادو اور اکثر بڑگوجر گوتوں کی متھرا اور چوہان گوتوں کی اجمیر بتاتے ہیں۔ ہجے انہی کے ہیں، اور کچھ گاؤں کے نام صاف نہیں پڑھے جاتے۔ اوپر تلاش کریں تو یہاں بھی آپ کی گوت مل جائے گی۔', oldHead: ['گوت', 'دعویٰ کردہ نسب', 'آبائی گاؤں', 'بڑے گاؤں'], maybe: (x) => `شاید ${x} ہی ہو`,
     tableNote: 'کون سی گوت کس پال میں ہے، یہ 2022 کی ایک ہی فہرست سے لیا گیا ہے جس میں حوالہ نہیں دیا گیا۔ آپ کے خاندان کا اپنا علم اس سے بہتر ہو سکتا ہے۔ نقطے دار کنارے کا مطلب ہے کہ گوت صرف ایک فہرست میں ملی۔ اردو ہجے ہمارے ہیں۔', ask: 'آپ کی گوت یہاں نہیں یا غلط پال میں ہے؟', askBody: 'جس نے آپ کو یہ صفحہ بھیجا اسے بتائیں۔ کسی بزرگ سے ملا نام، اور اس کے گاؤں کا نام، محفوظ کرنے کے قابل ہے۔',
-    reading: 'پڑھنے کے لیے کتابیں اور مقالے', readingNote: 'اوپر سے شروع کریں۔ پہلے پانچ انٹرنیٹ پر مفت پڑھے جا سکتے ہیں۔', free: 'مفت آن لائن', library: 'خریدیں یا لائبریری', made: 'یہ جانچ کیسے ہوئی',
+    reading: 'پڑھنے کے لیے کتابیں اور مقالے', readingNote: 'اوپر سے شروع کریں۔ ہر کتاب کے ساتھ لکھا ہے کہ وہ انٹرنیٹ پر مفت ہے یا نہیں۔', free: 'مفت آن لائن', library: 'خریدیں یا لائبریری', made: 'یہ جانچ کیسے ہوئی',
     madeBody: ['یہ باتیں اے آئی کی مدد سے کتابوں، مقالوں، گزیٹیئر، مردم شماری، اخبارات اور برادری کے صفحات سے جمع کی گئیں۔ پھر دوسری ٹیم نے اصل حوالے دوبارہ کھول کر ہر بات کو غلط ثابت کرنے کی کوشش کی۔ تقریباً آدھی باتیں درست کی گئیں اور کچھ نکال دی گئیں۔', 'کئی حوالے صرف جزوی طور پر پڑھے جا سکے۔ اگر آپ اس صفحے سے پڑھ رہے ہیں تو آگے نقل کرنے سے پہلے اصل حوالہ ضرور کھولیں۔'],
     enOnly: 'تفصیل ابھی انگریزی میں ہے۔',
   },
@@ -72,17 +74,25 @@ function pal(p) {
   const cell = (k) => `<div><dt>${t().list[k]}</dt><dd>${p.counts[k] ?? t().noList}</dd></div>`;
   return `<details class="pal" id="${p.id}"><summary>${both(p)}<span class="n">${t().gots(gs.length)}</span></summary><div class="pal-in">
     ${p.id === 'pahat' ? `<p>${t().thirteenth}</p>` : ''}
+    <h4>${t().story} <small>${t().storyNote}</small></h4><p>${L(p.story)}</p>
     <h4>${t().gotsIn}</h4><ul class="gots">${gs.map(gotChip).join('')}</ul>
     ${p.also.length ? `<h4>${t().also}</h4><p>${en(p.also.join(', '))}</p>` : ''}
     <h4>${t().leading} <small>${t().leadingNote}</small></h4><p>${en(p.villages.join(', '))}</p>
-    <h4>${t().villages}</h4><dl class="counts">${['hussain', 'awaz', 'powlett'].map(cell).join('')}</dl></div></details>`;
+    <h4>${t().villages}</h4><dl class="counts">${['rose', 'hussain', 'awaz', 'powlett'].map(cell).join('')}</dl></div></details>`;
 }
+const oldTable = () => {
+  const h = t().oldHead, cell = (k, x) => `<td data-l="${h[k]}">${x ? en(esc(x)) : ''}</td>`;
+  return `<section class="old" id="old-table"><h2>${t().old}</h2><p>${t().oldNote}</p>
+  <table><thead><tr>${h.map((x) => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${OLD_GOTS.map((g) => `<tr><th scope="row"><i>${g.no}</i> ${en(g.id ? `<a href="#${g.id}">${esc(g.en)}</a>` : esc(g.en))}${g.maybe ? `<small>${t().maybe(en(g.maybe))}</small>` : ''}</th>${cell(1, g.line)}${cell(2, g.home)}${cell(3, g.villages)}</tr>`).join('')}</tbody></table>
+  <ul>${source('rose1911')}</ul></section>`;
+};
 const clanTree = () => `<section class="clans"><h2>${t().tree}</h2><p>${t().treeNote}</p>
   <div class="clan-tools"><input id="clan-q" type="search" autocomplete="off" aria-label="${t().findClan}" placeholder="${t().findClan}"><button id="clan-all" type="button">${t().openAll}</button></div>
   <p id="clan-none" class="none" role="status" hidden>${t().none}</p>
   ${BANS.map((b) => `<div class="ban ban-${b.id}"><h3><small>${t().ban}</small>${both(b, 'span')}${b.also && lang === 'en' ? `<em>${b.also}</em>` : ''}</h3><div class="pals">${PALS.filter((p) => p.ban === b.id).map(pal).join('')}</div></div>`).join('')}
   ${GOTS.some((g) => !g.pal) ? `<div class="ban ban-none"><h3><span>${t().noPal}</span></h3><ul class="gots">${GOTS.filter((g) => !g.pal).map(gotChip).join('')}</ul></div>` : ''}
   <p class="fine">${t().tableNote}</p><p class="fine">${t().leads} ${en(GOT_LEADS.join(', '))}.</p>
+  ${oldTable()}
   <aside class="ask"><b>${t().ask}</b><p>${t().askBody}</p></aside></section>`;
 
 function home() {
@@ -128,7 +138,14 @@ function clanSearch(q) {
     el.classList.toggle('hit', hit); if (!g.pal) { el.hidden = !!q && !hit; if (!el.hidden) any++; }
   }
   for (const b of main.querySelectorAll('.ban')) b.hidden = ![...b.querySelectorAll('.pal, .ban-none .got')].some((x) => !x.hidden);
-  document.getElementById('clan-none').hidden = any > 0;
+  let rows = 0;
+  main.querySelectorAll('.old tbody tr').forEach((tr, i) => {
+    const g = OLD_GOTS[i], c = PALS.concat(GOTS).find((x) => x.id === g.id);
+    tr.hidden = !!q && !fold(`${g.en} ${g.maybe || ''} ${g.home} ${g.villages} ${c ? c.ur : ''}`).includes(q);
+    if (!tr.hidden) rows++;
+  });
+  main.querySelector('.old').hidden = !rows;
+  document.getElementById('clan-none').hidden = any + rows > 0;
 }
 
 const index = [

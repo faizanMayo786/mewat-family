@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SOURCES, CHAPTERS, BANS, PALS, GOTS, TIMELINE } from '../js/history-data.js';
+import { SOURCES, CHAPTERS, BANS, PALS, GOTS, OLD_GOTS, TIMELINE } from '../js/history-data.js';
 
 const entries = CHAPTERS.flatMap((c) => c.entries);
 const ids = [...CHAPTERS, ...entries, ...PALS, ...GOTS].map((x) => x.id);
@@ -26,4 +26,10 @@ test('data/clans.json lists the same clans under the same ids', () => {
   const list = JSON.parse(readFileSync(new URL('../data/clans.json', import.meta.url)));
   assert.deepEqual(list.map((x) => x.id).sort(), [...PALS, ...GOTS].map((x) => x.id).sort());
   for (const x of list) assert.ok(x.name.en && x.name.ur, x.id);
+});
+test('the 1911 table has 52 rows that link to clans on the page, and its village counts match the printed total', () => {
+  assert.equal(OLD_GOTS.length, 52);
+  for (const g of OLD_GOTS) assert.ok(g.maybe || ids.includes(g.id), g.en);
+  assert.equal(PALS.reduce((n, p) => n + p.counts.rose, 0), 3039);
+  for (const p of PALS) assert.ok(p.story.en && p.story.ur, p.id);
 });

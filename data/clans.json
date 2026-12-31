@@ -65,5 +65,20 @@
   {"id": "majlawat", "kind": "got", "name": {"en": "Majlawat", "ur": "مجلاوت"}, "pal": "ratawat"},
   {"id": "got-badgujar", "kind": "got", "name": {"en": "Badgujar", "ur": "بڑگوجر"}, "pal": "singhal"},
   {"id": "loka", "kind": "got", "name": {"en": "Loka", "ur": "لوکا"}, "pal": "singhal"},
-  {"id": "bakdawat", "kind": "got", "name": {"en": "Bakdawat", "ur": "باکڈاوت"}, "pal": null}
+  {"id": "bakdawat", "kind": "got", "name": {"en": "Bakdawat", "ur": "باکڈاوت"}, "pal": null},
+  {"id": "bankawat", "kind": "got", "name": {"en": "Bankawat", "ur": "بنکاوت"}, "pal": null},
+  {"id": "bhagwat", "kind": "got", "name": {"en": "Bhagwat", "ur": "بھگوت"}, "pal": null},
+  {"id": "bhandarin", "kind": "got", "name": {"en": "Bhandarin", "ur": "بھنڈارن"}, "pal": null},
+  {"id": "bhatti", "kind": "got", "name": {"en": "Bhatti", "ur": "بھٹی"}, "pal": null},
+  {"id": "boria", "kind": "got", "name": {"en": "Boria", "ur": "بوریا"}, "pal": null},
+  {"id": "chandlot", "kind": "got", "name": {"en": "Chandlot", "ur": "چاندلوت"}, "pal": null},
+  {"id": "chapolia", "kind": "got", "name": {"en": "Chapolia", "ur": "چپولیا"}, "pal": null},
+  {"id": "ghalot", "kind": "got", "name": {"en": "Ghalot", "ur": "گہلوت"}, "pal": null},
+  {"id": "gurdal", "kind": "got", "name": {"en": "Gurdal", "ur": "گردال"}, "pal": null},
+  {"id": "jamlia", "kind": "got", "name": {"en": "Jamlia", "ur": "جملیا"}, "pal": null},
+  {"id": "jangali", "kind": "got", "name": {"en": "Jangali", "ur": "جنگالی"}, "pal": null},
+  {"id": "jaudal", "kind": "got", "name": {"en": "Jaudal", "ur": "جودل"}, "pal": null},
+  {"id": "khokhar", "kind": "got", "name": {"en": "Khokhar", "ur": "کھوکھر"}, "pal": null},
+  {"id": "markatra", "kind": "got", "name": {"en": "Markatra", "ur": "مرکٹرا"}, "pal": null},
+  {"id": "sakhaura", "kind": "got", "name": {"en": "Sakhaura", "ur": "سکھوڑا"}, "pal": null}
 ]
