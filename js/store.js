@@ -1,9 +1,7 @@
 // Family record + this visitor's own additions (kept in their browser, passed on by link).
-import { PEOPLE } from './data.js';
-
 const KEY = 'mewat-family.changes.v1';
 const ID = /^[a-z0-9-]{1,40}$/i;
-const LIMITS = { en: 60, ur: 60, born: 12, place: 80, work: 120, note: 400, phone: 20 };
+const LIMITS = { en: 60, ur: 60, born: 12, place: 80, clan: 60, work: 120, note: 400, phone: 20 };
 const MAX_PEOPLE = 200;
 
 const text = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n) : '');
@@ -19,7 +17,8 @@ export function cleanPerson(raw) {
   if (ID.test(raw.spouseOf || '')) p.spouseOf = raw.spouseOf;
   if (ID.test(raw.fatherOf || '')) p.fatherOf = raw.fatherOf;
   if (raw.late === true) p.late = true;
-  for (const k of ['born', 'place', 'work', 'note', 'phone']) {
+  if (raw.founder === true) p.founder = true; // the first person of a new family
+  for (const k of ['born', 'place', 'clan', 'work', 'note', 'phone']) {
     let v = text(raw[k], LIMITS[k]);
     if (k === 'phone') v = v.replace(/[^\d+ -]/g, '');
     if (v) p[k] = v;
@@ -32,45 +31,48 @@ export function cleanAll(list) {
   return list.slice(0, MAX_PEOPLE).map(cleanPerson).filter(Boolean);
 }
 
+const LINKS = ['parent', 'spouseOf', 'fatherOf'];
+
 // Merge the record with a list of changes. A change whose id already exists is an edit.
+// An edit may join two families (give a father or a marriage), but never re-hang someone.
 export function merge(base, changes) {
   const map = new Map(base.map((p) => [p.id, { ...p }]));
   for (const c of changes) {
     const old = map.get(c.id);
     if (old) {
-      const { parent, spouseOf, fatherOf, ...edit } = c;
+      const { parent, spouseOf, fatherOf, founder, ...edit } = c;
       const renamed = !old.name || edit.name.en !== old.name.en || edit.name.ur !== old.name.ur;
-      map.set(c.id, { ...old, ...edit, late: !!c.late, short: renamed ? undefined : old.short, local: true });
+      const next = { ...old, ...edit, late: !!c.late, short: renamed ? undefined : old.short, local: true };
+      if (!old.parent && parent) next.parent = parent;
+      if (!old.spouseOf && spouseOf) next.spouseOf = spouseOf;
+      if (!old.fatherOf && fatherOf) next.fatherOf = fatherOf;
+      map.set(c.id, next);
     } else {
-      map.set(c.id, { ...c, parent: c.parent ?? null, local: true, added: true });
+      map.set(c.id, { ...c, local: true, added: true });
     }
   }
   for (const p of map.values()) {
     const child = p.fatherOf && map.get(p.fatherOf);
-    if (child && !child.parent && !child.spouseOf) child.parent = p.id;
+    if (child && !child.parent && child !== p) child.parent = p.id;
   }
-  // Keep only people connected to the oldest ancestor.
-  const root = findRoot(map);
-  const kids = new Map();
-  for (const p of map.values()) if (p.parent) (kids.get(p.parent) || kids.set(p.parent, []).get(p.parent)).push(p.id);
-  const keep = new Set(), queue = root ? [root] : [];
+  // Links to nobody, to oneself or round in a circle are dropped.
+  for (const p of map.values()) {
+    for (const k of ['parent', 'spouseOf']) if (p[k] && (p[k] === p.id || !map.has(p[k]))) delete p[k];
+    const seen = new Set([p.id]);
+    for (let q = p; q?.parent; q = map.get(q.parent)) { if (seen.has(q.parent)) { delete q.parent; break; } seen.add(q.parent); }
+  }
+  // Keep only people joined to the published record or to a family started here.
+  const near = new Map([...map.keys()].map((id) => [id, []]));
+  for (const p of map.values()) for (const k of LINKS) if (map.has(p[k])) { near.get(p.id).push(p[k]); near.get(p[k]).push(p.id); }
+  const keep = new Set(), queue = [...base.map((p) => p.id), ...[...map.values()].filter((p) => p.founder).map((p) => p.id)];
   while (queue.length) {
     const id = queue.pop();
     if (keep.has(id)) continue;
     keep.add(id);
-    queue.push(...(kids.get(id) || []));
+    queue.push(...near.get(id));
   }
-  for (const [id, p] of map) if (!keep.has(id) && !keep.has(p.spouseOf)) map.delete(id);
+  for (const id of map.keys()) if (!keep.has(id)) map.delete(id);
   return map;
-}
-
-function findRoot(map) {
-  let id = PEOPLE[0].id;
-  for (const seen = new Set(); map.get(id)?.parent && map.has(map.get(id).parent) && !seen.has(id);) {
-    seen.add(id);
-    id = map.get(id).parent;
-  }
-  return id;
 }
 
 export const encode = (list) => {
@@ -86,17 +88,51 @@ export const decode = (str) => {
   } catch { return []; }
 };
 
+// `base` is the published record, one array of people per family file.
 export class Store {
-  constructor() {
+  constructor(base = []) {
     this.saved = true;
     this.changes = [];
+    this.base = base;
     try { this.changes = cleanAll(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch { /* private mode */ }
+    this.rebuild();
+    this.setView(base[0]?.id || this.heads()[0]?.id);
+  }
+
+  // More families can arrive later; nobody is taken twice.
+  addBase(people) {
+    const have = new Set(this.base.map((p) => p.id));
+    this.base = [...this.base, ...people.filter((p) => !have.has(p.id))];
     this.rebuild();
   }
 
   rebuild() {
-    this.map = merge(PEOPLE, this.changes);
-    this.root = findRoot(this.map);
+    this.map = merge(this.base, this.changes);
+    this.byParent = new Map();
+    this.wed = new Map();
+    const push = (m, k, v) => { const l = m.get(k) || m.set(k, []).get(k); if (!l.includes(v)) l.push(v); };
+    for (const p of this.map.values()) {
+      if (p.parent) push(this.byParent, p.parent, p.id);
+      if (p.spouseOf) { push(this.wed, p.spouseOf, p.id); push(this.wed, p.id, p.spouseOf); }
+    }
+    if (this.root) this.setView(this.map.has(this.root) ? (this.part ? this.root : this.headOf(this.root)) : this.heads()[0]?.id);
+  }
+
+  // Any person can be the root of the tree on screen: everyone below them is shown.
+  setView(id) {
+    if (!this.map.has(id)) return;
+    this.root = id;
+    this.part = !!this.get(id).parent;
+    this.tree = new Map([[id, { parent: null, kids: [] }]]);
+    for (const queue = [id]; queue.length;) {
+      const at = queue.shift();
+      for (const k of this.kidsOf(at)) {
+        if (this.tree.has(k.id)) continue; // cousins who married: their children hang once
+        this.tree.set(k.id, { parent: at, kids: [] });
+        this.tree.get(at).kids.push(k.id);
+        queue.push(k.id);
+      }
+    }
   }
 
   persist() {
@@ -107,9 +143,7 @@ export class Store {
   put(raw) {
     const p = cleanPerson(raw);
     if (!p) return null;
-    const i = this.changes.findIndex((c) => c.id === p.id);
-    if (i >= 0) this.changes[i] = p; else this.changes.push(p);
-    this.persist();
+    this.putMany([p]);
     return this.map.get(p.id);
   }
 
@@ -126,30 +160,53 @@ export class Store {
     this.changes = this.changes.filter((c) => c.id !== id);
     for (let n = -1; n !== this.changes.length;) {
       n = this.changes.length;
-      const known = new Set([...PEOPLE, ...this.changes].map((p) => p.id));
-      this.changes = this.changes.filter((c) => {
-        const link = c.parent || c.spouseOf || c.fatherOf;
-        return !link || known.has(link);
-      });
+      const known = new Set([...this.base, ...this.changes].map((p) => p.id));
+      this.changes = this.changes.filter((c) => LINKS.every((k) => !c[k] || known.has(c[k])));
     }
     this.persist();
   }
+  // Changes that are now part of the published record are no longer ours to keep.
+  drop(ids) { this.changes = this.changes.filter((c) => !ids.includes(c.id)); this.persist(); }
 
   newId() { return 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
   get(id) { return this.map.get(id); }
   all() { return [...this.map.values()]; }
-  children(id) { return this.all().filter((p) => p.parent === id); }
-  spouses(id) { return this.all().filter((p) => p.spouseOf === id); }
-  // The person whose leaf this is: themselves, or the one they married into the tree through.
-  anchor(id) { return this.get(id)?.spouseOf || id; }
-  siblings(id) {
-    const p = this.get(id);
-    return p?.parent ? this.children(p.parent).filter((s) => s.id !== id) : [];
-  }
+  published(id) { return this.base.some((p) => p.id === id); }
+
+  // ---------- the tree on screen ----------
+  children(id) { return (this.tree.get(id)?.kids || []).map((k) => this.get(k)); }
+  parentOf(id) { return this.tree.get(id)?.parent || null; }
+  // The person whose leaf this is: themselves, or the one they married into this tree through.
+  anchor(id) { return this.tree.has(id) ? id : this.spouses(id).find((s) => this.tree.has(s.id))?.id || id; }
+  inView(id) { return this.tree.has(this.anchor(id)); }
   line(id) {
     const out = [];
-    for (let p = this.get(this.anchor(id)); p && !out.includes(p); p = this.get(p.parent)) out.push(p);
+    for (let at = this.anchor(id); at && this.tree.has(at); at = this.parentOf(at)) out.push(this.get(at));
     return out;
   }
   generation(id) { return this.line(id).length; }
+
+  // ---------- the family, whichever part of it is on screen ----------
+  spouses(id) { return (this.wed.get(id) || []).map((s) => this.get(s)); }
+  kidsOf(id) { return [id, ...(this.wed.get(id) || [])].flatMap((x) => this.byParent.get(x) || []).map((k) => this.get(k)); }
+  parents(id) { const p = this.get(this.get(id)?.parent); return p ? [p, ...this.spouses(p.id)] : []; }
+  siblings(id) { const p = this.get(id)?.parent; return p ? this.kidsOf(p).filter((s) => s.id !== id) : []; }
+  headOf(id) {
+    let p = this.get(id);
+    while (p?.parent) p = this.get(p.parent);
+    return p?.id;
+  }
+  // The oldest known person of every family.
+  heads() { return this.all().filter((p) => !p.parent && (!p.spouseOf || p.founder)); }
+  size(id) {
+    const seen = new Set(), queue = [id];
+    while (queue.length) {
+      const at = queue.pop();
+      if (seen.has(at)) continue;
+      seen.add(at);
+      this.spouses(at).forEach((s) => seen.add(s.id));
+      queue.push(...this.kidsOf(at).map((k) => k.id));
+    }
+    return seen.size;
+  }
 }

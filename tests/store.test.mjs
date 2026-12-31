@@ -1,16 +1,32 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PEOPLE } from '../js/data.js';
-import { merge, encode, decode, cleanPerson, Store } from '../js/store.js';
+import { readdirSync } from 'node:fs';
+import INDEX from '../data/index.js';
+import { merge, encode, decode, cleanPerson, Store as Base } from '../js/store.js';
 import { S_KEYS } from '../js/i18n.js';
+import { relation } from '../js/kin.js';
+import { Inbox } from '../js/inbox.js';
+
+const FILES = await Promise.all(INDEX.map(async (f) => ({ ...f, people: (await import(`../data/families/${f.id}.js`)).default.people })));
+const PEOPLE = FILES.flatMap((f) => f.people);
+const OLD = (await import('./fixture.js')).default.people;
+class Store extends Base { constructor() { super(OLD); this.setView('khairati'); } }
+
 
 test('every person connects to the tree and ids are unique', () => {
   assert.equal(new Set(PEOPLE.map((p) => p.id)).size, PEOPLE.length);
-  assert.equal(merge(PEOPLE, []).size, PEOPLE.length);
+  const m = merge(PEOPLE, []);
+  assert.equal(m.size, PEOPLE.length);
+  // nobody points at someone who is not there
+  for (const p of PEOPLE) for (const k of ['parent', 'spouseOf']) assert.equal(m.get(p.id)[k], p[k] || undefined, p.id);
   for (const p of PEOPLE) if (p.name) assert.ok(p.name.en && p.name.ur, p.id);
 });
+test('the list of families matches the files', () => {
+  assert.deepEqual(readdirSync(new URL('../data/families/', import.meta.url)).sort(), INDEX.map((f) => `${f.id}.js`).sort());
+  for (const f of FILES) { assert.equal(f.count, f.people.length, f.id); assert.ok(f.people.some((p) => p.id === f.id), f.id); }
+});
 test('the published record holds no phone numbers', () => {
-  assert.doesNotMatch(JSON.stringify(PEOPLE), /phone|\+92|\b03\d{2}/);
+  assert.doesNotMatch(JSON.stringify(PEOPLE), /"phone"|\+92|\b03\d{2}/);
 });
 test('line from Faizan to the root', () => {
   assert.deepEqual(new Store().line('faizan').map((p) => p.id), ['faizan', 'usman', 'rabia', 'hussain', 'khairati']);
@@ -40,12 +56,82 @@ test('naming an unnamed child keeps its place; removing drops descendants', () =
   s.put({ id: 'n3', sex: 'm', parent: 'n2', name: { en: 'B' } });
   s.remove('n2');
   assert.equal(s.get('n3'), undefined);
-  assert.equal(s.all().length, PEOPLE.length);
+  assert.equal(s.all().length, OLD.length);
 });
 test('orphans and loops cannot break the tree', () => {
-  const m = merge(PEOPLE, [{ id: 'a', sex: 'm', parent: 'b', name: { en: 'a', ur: 'a' } }, { id: 'b', sex: 'm', parent: 'a', name: { en: 'b', ur: 'b' } }]);
-  assert.equal(m.size, PEOPLE.length);
+  const m = merge(OLD, [{ id: 'a', sex: 'm', parent: 'b', name: { en: 'a', ur: 'a' } }, { id: 'b', sex: 'm', parent: 'a', name: { en: 'b', ur: 'b' } }]);
+  assert.equal(m.size, OLD.length);
 });
 test('English and Urdu have the same strings', () => {
   assert.deepEqual(S_KEYS[0].filter((k) => !S_KEYS[1].includes(k)), []);
+});
+
+const add = (s, ...list) => s.putMany(list.map((p) => cleanPerson({ sex: 'm', name: { en: p.id }, ...p })));
+test('two families join through a marriage and each can be shown alone', () => {
+  const s = new Store();
+  add(s, { id: 'mk-father', fatherOf: 'mkhan' }, { id: 'mk-brother', parent: 'mk-father' });
+  assert.equal(s.root, 'khairati');
+  assert.equal(s.inView('mk-brother'), false);
+  assert.equal(s.headOf('mkhan'), 'mk-father');
+  s.setView('mk-father');
+  assert.deepEqual(s.line('faizan').map((p) => p.id), ['faizan', 'usman', 'mkhan', 'mk-father']);
+  assert.equal(s.inView('wali'), false);
+  assert.deepEqual(s.heads().map((p) => p.id), ['khairati', 'mk-father']);
+  s.setView('usman');
+  assert.deepEqual([...s.tree.keys()], ['usman', 'faizan']);
+});
+test('an existing person can be married to another without a second copy', () => {
+  const s = new Store();
+  add(s, { id: 'faizan', spouseOf: 'x1', name: { en: 'Faizan', ur: 'فیضان' } }, { id: 'x0', founder: true }, { id: 'x1', sex: 'f', parent: 'x0' });
+  assert.equal(s.get('faizan').parent, 'usman');
+  s.setView('x0');
+  assert.equal(s.anchor('faizan'), 'x1');
+  s.setView('khairati');
+  assert.equal(s.anchor('x1'), 'faizan');
+});
+test('an edit cannot move someone to other parents', () => {
+  const s = new Store();
+  add(s, { id: 'faizan', parent: 'taj' }, { id: 'khairati', parent: 'faizan' });
+  assert.equal(s.get('faizan').parent, 'usman');
+  assert.equal(s.headOf('faizan'), s.root);
+  assert.ok(s.line('usman').length < 10);
+});
+test('cousins who marry: their children appear once', () => {
+  const s = new Store();
+  add(s, { id: 'c1', parent: 'wali' }, { id: 'c2', sex: 'f', parent: 'gulzar', spouseOf: 'c1' }, { id: 'c3', parent: 'c1' });
+  assert.equal([...s.tree.values()].flatMap((n) => n.kids).filter((k) => k === 'c3').length, 1);
+});
+test('relationship words', () => {
+  const s = new Store();
+  add(s, { id: 'w1', parent: 'wali' }, { id: 'g1', sex: 'f', parent: 'gulzar' }, { id: 'ww', sex: 'f', spouseOf: 'wali' });
+  const r = (a, b, l) => relation(s, a, b, l)?.text;
+  assert.equal(r('faizan', 'usman'), 'father');
+  assert.equal(r('faizan', 'rabia', 'ur'), 'دادی');
+  assert.equal(r('usman', 'hussain', 'ur'), 'نانا');
+  assert.equal(r('faizan', 'khairati'), 'great-great-grandfather');
+  assert.equal(r('usman', 'wali', 'ur'), 'ماموں');
+  assert.equal(r('usman', 'wali'), 'mother’s brother');
+  assert.equal(r('w1', 'usman', 'ur'), 'پھوپھی زاد بھائی');
+  assert.equal(r('w1', 'g1'), 'first cousin');
+  assert.equal(r('usman', 'arif'), 'brother');
+  assert.equal(r('hussain', 'boori'), 'wife');
+  assert.equal(r('usman', 'ww'), 'mother’s brother’s wife');
+  assert.equal(r('faizan', 'w1'), 'first cousin, 1 generation apart');
+  assert.equal(r('mkhan', 'nooruddin'), undefined);
+});
+test('the inbox sends once, keeps what failed, and takes back', async () => {
+  const calls = []; let down = true;
+  const box = new Inbox(async (n, a) => { calls.push([n, a]); if (down) throw new Error('offline'); return n === 'family_submit' ? `r${calls.length}` : n === 'family_status' ? a.receipts.map((id) => ({ id, status: 'approved' })) : null; });
+  const c = [cleanPerson({ id: 'n1', parent: 'usman', name: { en: 'A' } })];
+  assert.equal(await box.flush([]), true);
+  assert.equal(await box.flush(c), false);
+  assert.equal(box.status(c[0]), 'waiting');
+  down = false;
+  assert.equal(await box.flush(c), true);
+  assert.equal(box.status(c[0]), 'new');
+  const n = calls.length;
+  await box.flush(c);
+  assert.equal(calls.length, n);
+  assert.equal(box.status({ ...c[0], late: true }), 'waiting');
+  assert.deepEqual(await box.refresh(), ['n1']);
 });

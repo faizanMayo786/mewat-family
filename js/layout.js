@@ -103,7 +103,7 @@ export function layout(store, portrait) {
   const edges = new Map();
   for (const n of [...nodes.values()].sort((a, b) => a.depth - b.depth)) {
     if (n.onTrunk) continue;
-    const parent = at(store.get(n.id).parent), g = level(n);
+    const parent = at(store.parentOf(n.id)), g = level(n);
     let p0, d0, limit;
     if (parent.onTrunk) {
       const y = top - 0.1 - Math.abs(n.angle) * 1.05;

@@ -1,20 +1,30 @@
-// The family record. This is the only file to edit when a new person is confirmed.
-//
-// id       short, unique, never changed once published (links use it)
-// name     { en, ur }   leave name out for someone known to exist but not yet named
-// sex      'm' | 'f'
-// parent   id of the blood parent already in the tree (null for the oldest ancestor)
-// spouseOf id of the person they married, for husbands and wives
-// late     true only when the family has said so
-// facts    short lines: { k: 'work'|'study'|'place'|'service', en, ur }
-// story    { en, ur }
-// confirm  { en, ur }   something heard in the voice note that a relative should check
-//
-// This site is public: never put phone numbers or addresses of living people here.
-
-export const SOURCE = 'farooq';
-
-export const PEOPLE = [
+// A frozen copy of the record for tests of behaviour, so that publishing people never breaks them.
+export default {
+  story: {
+    en: {
+      title: 'Where we come from', by: 'From the New Year 2027 message of Lt. Col. (R) Farooq, son of Hussain Khan',
+      paras: [
+        'Our family begins with Khairati Khan, who lived in the village of Shikarpur in District Gurgaon, India. He had six sons: Rajmal, Khalil Ahmad Khan, Taj Khan, Shadi Khan, Subhan Khan and Hussain Khan.',
+        'In Pakistan the brothers’ families settled in different villages. Khalil Ahmad Khan’s descendants live in Chak 681/22, Taj Khan settled in Chak 16, and the other four families settled in Chak No. 770.',
+        'Hussain Khan and Boori Begum had three sons and three daughters. Their children, grandchildren and great-grandchildren are the branches you see here.',
+      ],
+      ask: 'His request to the young generation: meet each other and travel. When you come to Lahore, meet the family in Lahore. When you go to Faisalabad, meet them there. When you go to the village, meet them there too.',
+      pray: 'May Allah keep this family joined together and help all its members move forward side by side.',
+      check: 'Some village numbers and spellings were hard to hear in the recording. They are marked “To confirm” on each person.',
+    },
+    ur: {
+      title: 'ہم کہاں سے آئے', by: 'لیفٹیننٹ کرنل (ر) فاروق ولد حسین خان کے نئے سال 2027 کے پیغام سے',
+      paras: [
+        'ہمارے خاندان کا آغاز خیراتی خان سے ہوتا ہے جو انڈیا کے ضلع گڑگاؤں کے گاؤں شکارپور میں رہتے تھے۔ ان کے چھ بیٹے تھے: راج مل، خلیل احمد خان، تاج خان، شادی خان، سبحان خان اور حسین خان۔',
+        'پاکستان میں بھائیوں کے خاندان مختلف دیہات میں آباد ہوئے۔ خلیل احمد خان کی اولاد چک 681/22 میں رہتی ہے، تاج خان چک 16 میں آباد ہوئے، اور باقی چار خاندان چک نمبر 770 میں۔',
+        'حسین خان اور بوری بیگم کے تین بیٹے اور تین بیٹیاں تھیں۔ ان کی اولاد، پوتے نواسے اور آگے کی نسل وہ شاخیں ہیں جو آپ یہاں دیکھ رہے ہیں۔',
+      ],
+      ask: 'نوجوان نسل سے ان کی گزارش: آپس میں ملیں جلیں اور سفر کریں۔ لاہور آئیں تو لاہور والوں سے ملیں، فیصل آباد جائیں تو وہاں ملیں، گاؤں جائیں تو وہاں بھی ملیں۔',
+      pray: 'اللہ تعالیٰ اس خاندان کو آپس میں جوڑے رکھے اور سب کو مل جل کر آگے بڑھنے کی توفیق دے۔',
+      check: 'ریکارڈنگ میں کچھ چک نمبر اور نام صاف نہیں تھے۔ ایسے افراد پر ”تصدیق درکار“ لکھا ہے۔',
+    },
+  },
+  people: [
   {
     id: 'khairati', sex: 'm', parent: null,
     name: { en: 'Khairati Khan', ur: 'خیراتی خان' },
@@ -156,4 +166,5 @@ export const PEOPLE = [
   { id: 'hajra-d6', sex: 'f', parent: 'hajra' },
 
   { id: 'faizan', sex: 'm', parent: 'usman', name: { en: 'Faizan', ur: 'فیضان' }, story: { en: 'He started this family tree.', ur: 'اس شجرے کا آغاز انہوں نے کیا۔' } },
-];
+  ],
+};

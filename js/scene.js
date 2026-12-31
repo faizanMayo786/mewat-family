@@ -1,12 +1,14 @@
 // The 3D world: tree, foliage, mustard field, hills, and the camera.
 import * as THREE from '../vendor/three.js';
 import { layout, rng } from './layout.js';
+import { village } from './village.js';
 
 const Z = new THREE.Vector3(0, 0, 1), Y = new THREE.Vector3(0, 1, 0);
 const small = Math.min(innerWidth, innerHeight) < 620;
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2);
-const HAZE = 0xd9e6df;
+const HAZE = 0xe6e3d2;
+const DROP = 1.1; // the platform under the tree stands this much above the fields
 
 export class World {
   constructor(canvas) {
@@ -33,6 +35,7 @@ export class World {
     this.scene.add(this.tree);
     this.ray = new THREE.Raycaster();
     this.onFrame = () => {};
+    this.vines = [];
     this.running = true;
     this.resize();
     addEventListener('resize', () => this.resize());
@@ -58,12 +61,19 @@ export class World {
         side: THREE.BackSide, depthWrite: false, fog: false,
         vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
         fragmentShader: `varying vec3 p;
+          float hash(vec2 q){ return fract(sin(dot(q, vec2(41.3, 289.1))) * 43758.5); }
+          float noise(vec2 q){ vec2 i = floor(q), f = fract(q); f = f*f*(3.-2.*f);
+            return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+          float fbm(vec2 q){ float v = 0., a = .5; for (int i = 0; i < 4; i++) { v += a * noise(q); q = q * 2.1 + 7.; a *= .5; } return v; }
           void main(){
             float h = max(p.y, 0.);
-            vec3 low = vec3(1.,.925,.85), mid = vec3(.80,.895,.95), high = vec3(.36,.62,.86);
-            vec3 c = mix(low, mid, smoothstep(0., .16, h)); c = mix(c, high, smoothstep(.12, .75, h));
-            float g = max(dot(p, normalize(vec3(-24.,20.,-30.))), 0.);
-            c += vec3(1.,.86,.55) * pow(g, 12.) * .16;
+            vec3 low = vec3(1.,.86,.68), mid = vec3(.86,.90,.90), high = vec3(.30,.60,.84);
+            vec3 c = mix(low, mid, smoothstep(0., .17, h)); c = mix(c, high, smoothstep(.10, .62, h));
+            vec2 q = p.xz / (h + .16);
+            float w = smoothstep(.50, .82, fbm(q * vec2(1.1, 2.0) + 3.)) * smoothstep(.02, .14, h);
+            c = mix(c, vec3(1.,.975,.94), w * .75);
+            float g = max(dot(p, normalize(vec3(-26.,9.,-30.))), 0.);
+            c += vec3(1.,.72,.36) * (pow(g, 7.) * .10 + pow(g, 70.) * .22);
             gl_FragColor = vec4(c, 1.);
           }`,
       }),
@@ -141,31 +151,8 @@ export class World {
     field.receiveShadow = true;
     field.frustumCulled = false;
     s.add(field);
-    this.charpai(4.6, 3.6, -0.5);
-    this.charpai(-4.9, 3.1, 0.75);
-  }
-
-  // The woven cot every village tree has beneath it
-  charpai(px, pz, ry) {
-    const g = new THREE.Group();
-    const wood = new THREE.MeshLambertMaterial({ color: 0x7a4a2a });
-    const c = document.createElement('canvas');
-    c.width = c.height = 64;
-    const x = c.getContext('2d');
-    x.fillStyle = '#e9dcc0'; x.fillRect(0, 0, 64, 64);
-    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { x.fillStyle = (i + j) % 2 ? '#d8c49a' : '#f3ead4'; x.fillRect(i * 8, j * 8, 7, 7); }
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(4, 2);
-    const add = (geo, m, a, b, d) => { const e = new THREE.Mesh(geo, m); e.position.set(a, b, d); e.castShadow = true; g.add(e); };
-    add(new THREE.BoxGeometry(2.7, 0.05, 1.3), new THREE.MeshLambertMaterial({ map: tex }), 0, 0.72, 0);
-    for (const d of [-0.68, 0.68]) add(new THREE.CylinderGeometry(0.06, 0.06, 2.9, 8).rotateZ(Math.PI / 2), wood, 0, 0.72, d);
-    for (const a of [-1.42, 1.42]) {
-      add(new THREE.CylinderGeometry(0.06, 0.06, 1.4, 8).rotateX(Math.PI / 2), wood, a, 0.72, 0);
-      for (const d of [-0.68, 0.68]) add(new THREE.CylinderGeometry(0.09, 0.06, 0.9, 8), wood, a, 0.45, d);
-    }
-    g.position.set(px, 0, pz);
-    g.rotation.y = ry;
-    this.scene.add(g);
+    s.position.y = -DROP;
+    this.yard = village(this.scene, DROP, small);
   }
 
   // Wind, growth and rounded lighting for instanced leaves
@@ -219,7 +206,7 @@ export class World {
   build(store, { animate = false } = {}) {
     this.store = store;
     for (const c of [...this.tree.children]) { this.tree.remove(c); c.geometry.dispose(); }
-    this.vine = null;
+    this.vines = [];
     const L = (this.L = layout(store, this.portrait));
     this.u.C.value.set(0, L.top - 2, 0);
 
@@ -367,11 +354,15 @@ export class World {
   }
 
   // A golden vine that winds from a person down the branches to the oldest ancestor
-  highlight(id) {
-    if (this.vine) { this.tree.remove(this.vine); this.vine.geometry.dispose(); this.vine = null; }
-    this.selected = id;
-    if (!id) return;
+  highlight(who) {
+    for (const v of this.vines || []) { this.tree.remove(v); v.geometry.dispose(); }
+    this.vines = [];
+    this.selected = who;
+    for (const id of who ? [who].flat() : []) this.climb(id);
+  }
+  climb(id) {
     const line = this.store.line(id).map((p) => p.id);
+    if (!line.length || !this.L.nodes.has(line[0])) return;
     const path = [];
     for (const pid of line) {
       const n = this.L.nodes.get(pid);
@@ -405,15 +396,16 @@ export class World {
     });
     this.vineMat.uniforms.uLen.value = len;
     this.vineMat.uniforms.uOn.value = calm.matches ? 1 : 0;
-    this.vine = new THREE.Mesh(geo, this.vineMat);
-    this.tree.add(this.vine);
+    const vine = new THREE.Mesh(geo, this.vineMat);
+    this.tree.add(vine);
+    this.vines.push(vine);
     // the same vine, faint, wherever leaves or wood stand in front of it
     if (!this.ghostMat) {
       this.ghostMat = this.vineMat.clone();
       Object.assign(this.ghostMat, { transparent: true, depthTest: false, depthWrite: false });
       this.ghostMat.uniforms = { ...this.vineMat.uniforms, uA: { value: 0.5 } };
     }
-    this.vine.add(new THREE.Mesh(geo, this.ghostMat));
+    vine.add(new THREE.Mesh(geo, this.ghostMat));
   }
 
   // ---------- camera ----------
@@ -424,7 +416,7 @@ export class World {
   }
 
   overview() {
-    const b = this.L.box, cx = (b.minX + b.maxX) / 2, bottom = -0.8, top = b.maxY + 1.4;
+    const b = this.L.box, cx = (b.minX + b.maxX) / 2, bottom = -2.3, top = b.maxY + 1.4;
     const freeW = Math.max(200, this.w - this.pad.left - this.pad.right), freeH = Math.max(200, this.h - this.pad.top - this.pad.bottom);
     const tan = Math.tan((this.camera.fov * Math.PI) / 360);
     const needH = ((top - bottom) / 2 / tan) * (this.h / freeH), needW = ((b.maxX - b.minX + 3.4) / 2 / tan) * (this.h / freeW);
@@ -437,6 +429,7 @@ export class World {
     // A much larger family needs a wider landscape and a wider shadow.
     const k = Math.max(1, (d * 1.2) / 88), reach = Math.max(30, this.L.box.maxX + 4), cam = this.sun.shadow.camera;
     this.land.scale.set(k, 1 + (k - 1) * 0.6, k);
+    this.yard.fit(this.L.girth, k);
     Object.assign(this.scene.fog, { near: 60 * k, far: 210 * k });
     this.camera.far = 600 * k;
     this.sun.position.set(-24, 38, 26).multiplyScalar(reach / 30);
@@ -452,7 +445,7 @@ export class World {
   focus(id) {
     const n = this.L.nodes.get(this.store.anchor(id));
     if (!n) return;
-    const set = [n, !(this.portrait && n.kids.length) && this.L.nodes.get(this.store.get(n.id).parent), ...n.kids.map((k) => this.L.nodes.get(k))].filter(Boolean);
+    const set = [n, !(this.portrait && n.kids.length) && this.L.nodes.get(this.store.parentOf(n.id)), ...n.kids.map((k) => this.L.nodes.get(k))].filter(Boolean);
     const xs = set.map((q) => q.pos.x), ys = set.map((q) => q.pos.y);
     const x0 = Math.min(...xs) - 2.6, x1 = Math.max(...xs) + 2.6, y0 = Math.min(...ys) - 1.8, y1 = Math.max(...ys) + 2.4;
     const freeW = Math.max(200, this.w - this.pad.left - this.pad.right), freeH = Math.max(160, this.h - this.pad.top - this.pad.bottom);
@@ -517,7 +510,7 @@ export class World {
       if (g >= 1) this.growing = false;
     }
     this.arcMat.opacity = 0.5 * THREE.MathUtils.smoothstep(this.u.grow.value, 0.7, 1);
-    if (this.vine) { const on = this.vineMat.uniforms.uOn; on.value = Math.min(1, on.value + dt / 1.6); }
+    if (this.vines.length) { const on = this.vineMat.uniforms.uOn; on.value = Math.min(1, on.value + dt / 1.6); }
     if (this.flight) {
       const f = this.flight;
       f.at = Math.min(1, f.at + dt / f.ms);

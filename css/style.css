@@ -1,3 +1,4 @@
+@font-face{font-family:Rozha;font-weight:400;font-display:swap;src:url(../fonts/rozha-one-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Alegreya Sans";font-weight:400;font-display:swap;src:url(../fonts/alegreya-sans-latin-400-normal.woff2) format("woff2")}
 @font-face{font-family:"Alegreya Sans";font-weight:500;font-display:swap;src:url(../fonts/alegreya-sans-latin-500-normal.woff2) format("woff2")}
 @font-face{font-family:"Alegreya Sans";font-weight:700;font-display:swap;src:url(../fonts/alegreya-sans-latin-700-normal.woff2) format("woff2")}
@@ -9,6 +10,9 @@
   --ink:#16261c; --soft:#4a5c50; --line:#d5ddd3; --paper:#fbfcf7; --well:#eef2e8;
   --green:#1d6b48; --green-d:#13502f; --mustard:#f7bd12; --mustard-d:#e2a800; --mustard-l:#fdf0c0;
   --shadow:0 1px 2px rgb(22 38 28/.14),0 6px 18px -6px rgb(22 38 28/.28);
+  --geru:#a63a1e; --lime:#fbf3e2;
+  /* a band of the diamond pattern found on khes weaving and painted village walls */
+  --weave:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='10' viewBox='0 0 40 10'%3E%3Cpath fill='%23a63a1e' d='M0 0h40v10H0z'/%3E%3Cpath fill='%23f7bd12' d='m10 1 8 4-8 4-8-4z'/%3E%3Cpath fill='%2313502f' d='m10 3 4 2-4 2-4-2z'/%3E%3Cpath fill='%23fbf3e2' d='m30 1 8 4-8 4-8-4z'/%3E%3Cpath fill='%23a63a1e' d='m30 3 4 2-4 2-4-2z'/%3E%3Cpath fill='%23fbf3e2' d='M20 3.500 21.500 5 20 6.500 18.500 5zM0 3.500 1.500 5 0 6.500zM40 3.500 38.500 5 40 6.500z'/%3E%3C/svg%3E") 0 0/40px 10px repeat-x;
   --r:12px; color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -42,7 +46,7 @@ ul,ol{list-style:none}
 [lang=ur] .tag small{font-size:12px;line-height:1.7}
 .tag:hover{background:var(--mustard-l)}
 .tag.head,.tag.root,.tag.on{background:var(--hue);color:#fff}
-.tag.head small,.tag.on small{color:#fff}
+.tag.head small,.tag.root small,.tag.on small{color:#fff}
 .tag.head .nm{font-size:17px}
 [lang=ur] .tag.head .nm{font-size:15px}
 .tag.root .nm{font-size:20px;padding:8px 20px 9px}
@@ -77,10 +81,15 @@ body.listing #gens,body.open #gens{display:none}
 header{position:fixed;inset:0 0 auto;z-index:10;display:grid;grid-template-columns:1fr minmax(220px,340px) auto;gap:14px;align-items:start;padding:18px 22px;pointer-events:none}
 header>*{pointer-events:auto}
 .brand{justify-self:start;pointer-events:none}
-h1{font-size:34px;font-weight:800;line-height:1.05;letter-spacing:-.015em;color:var(--green-d)}
-.brand p{font-size:17px;color:#33483b;margin-block-start:3px}
-[lang=ur] h1{font-size:27px;line-height:1.9;letter-spacing:0}
-[lang=ur] .brand p{font-size:14px;line-height:2;margin:0}
+h1{font:400 37px/1 Rozha,serif;color:var(--geru)}
+.where{display:flex;gap:6px;flex-wrap:wrap;margin-block-start:7px}
+.where button{pointer-events:auto;display:flex;align-items:center;gap:7px;min-height:36px;padding:3px 13px;border-radius:99px;background:rgb(251 252 247/.86);font-weight:700;font-size:17px;line-height:1.2;text-align:start;transition:background .15s}
+.where button:hover{background:var(--mustard-l)}
+.where svg{width:15px;height:15px;flex:none}
+#up{background:var(--mustard)}#up:hover{background:var(--mustard-d)}
+[lang=ur] .where button{font-size:14px;line-height:1.8}
+[lang=ur] h1{font:700 27px/1.9 Nastaliq,serif}
+
 .find{position:relative}
 .find svg{position:absolute;inset-inline-start:15px;top:13px;width:20px;height:20px;color:var(--soft);stroke-width:2}
 .find input{width:100%;height:46px;border:0;border-radius:99px;background:var(--paper);padding:0 18px;padding-inline-start:45px;box-shadow:var(--shadow);font-size:17px}
@@ -99,8 +108,9 @@ h1{font-size:34px;font-weight:800;line-height:1.05;letter-spacing:-.015em;color:
 #cam svg{width:20px;height:20px}
 #home svg{display:none}
 #cam #z-in,#cam #z-out{padding:0}
-#bar #send{background:var(--mustard)}
-#bar #send:hover{background:var(--mustard-d)}
+#send{grid-auto-flow:column;gap:8px}
+#send i{font-style:normal;font-weight:800;min-width:24px;height:24px;border-radius:99px;background:var(--green);color:#fff;display:grid;place-items:center;font-size:14px;line-height:1;direction:ltr}
+#send.wait{background:var(--mustard)}#send.wait i{background:var(--geru)}
 .switch{display:flex;background:var(--paper);border-radius:99px;padding:4px;box-shadow:var(--shadow)}
 .switch button{height:38px;padding:0 17px;border-radius:99px;font-weight:700;color:var(--soft)}
 .switch [aria-pressed=true]{background:var(--green);color:#fff}
@@ -108,7 +118,7 @@ h1{font-size:34px;font-weight:800;line-height:1.05;letter-spacing:-.015em;color:
 #hint.gone{opacity:0}
 
 /* person card */
-#card{position:fixed;z-index:20;inset-block:0;inset-inline-end:0;width:min(400px,100vw);background:var(--paper);box-shadow:0 0 40px -8px rgb(22 38 28/.4);overflow:auto;overscroll-behavior:contain;padding:22px 26px 32px;animation:in .3s ease-out}
+#card{position:fixed;z-index:20;inset-block:0;inset-inline-end:0;width:min(400px,100vw);background:var(--paper);box-shadow:0 0 40px -8px rgb(22 38 28/.4);overflow:auto;overscroll-behavior:contain;padding:32px 26px 32px;animation:in .3s ease-out}
 @keyframes in{from{opacity:0;transform:translateX(24px)}}
 [dir=rtl] #card{animation-name:inr}
 @keyframes inr{from{opacity:0;transform:translateX(-24px)}}
@@ -117,7 +127,7 @@ h1{font-size:34px;font-weight:800;line-height:1.05;letter-spacing:-.015em;color:
 .x svg{width:18px;height:18px}
 #card h2{font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}
 [lang=ur] #card h2{font-size:23px;line-height:2;letter-spacing:0}
-#card::before{content:"";position:absolute;inset:0 0 auto;height:7px;background:var(--hue)}
+#card::before{content:"";position:absolute;inset:0 0 auto;height:10px;background:var(--weave)}
 #card .alt{font-size:19px;color:var(--hue);line-height:2.1}
 #card .alt.lat{font-size:19px;line-height:1.4}
 .meta{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--soft);margin-block-start:6px}
@@ -155,10 +165,23 @@ ol.line span{font-weight:800}
 .btn.green{background:var(--green);color:#fff} .btn.green:hover{background:var(--green-d)}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 
+.rel{display:block;margin-block-start:12px;padding:8px 14px;border-radius:var(--r);background:var(--green);color:#fff;font-weight:700;text-align:start;line-height:1.35}
+button.rel:hover{background:var(--green-d)}
+.state{font-size:15px;color:var(--soft);line-height:1.35}
+.state::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:7px;background:var(--mustard-d)}
+.state.new::before{background:#3a7bd0}.state.approved::before{background:var(--green)}.state.declined::before{background:var(--geru)}
+#card .state{margin-block-start:10px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-block-start:20px}
+.tools button{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 15px 6px 12px;border-radius:99px;box-shadow:inset 0 0 0 1.5px var(--line);font-weight:700;font-size:16px;line-height:1.25;text-align:start}
+.tools button:hover{background:var(--mustard-l);box-shadow:none}
+.tools svg{width:18px;height:18px;flex:none;stroke-width:1.8;color:var(--geru)}
+[lang=ur] .tools button{font-size:14px;line-height:1.9}
+
 /* dialogs */
 dialog{border:0;padding:0;border-radius:20px;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--paper);color:var(--ink);box-shadow:0 30px 70px -20px rgb(22 38 28/.6);overflow:auto}
 dialog::backdrop{background:rgb(22 48 34/.5)}
-.step{padding:24px 28px 26px}
+.step{position:relative;padding:34px 28px 26px}
+.step::before{content:"";position:absolute;inset:0 0 auto;height:10px;background:var(--weave)}
 .step h2{font-size:27px;line-height:1.15;font-weight:800;margin-block:4px 18px;text-wrap:balance}
 [lang=ur] .step h2{font-size:21px;line-height:2.1;margin-block:0 10px}
 .prog{display:flex;gap:6px;align-items:center;color:var(--soft);font-size:15px;min-height:28px}
@@ -179,6 +202,27 @@ dialog::backdrop{background:rgb(22 48 34/.5)}
 .nav{display:flex;gap:10px;margin-block-start:22px} .nav .main,.nav .green{flex:1}
 .sum{display:grid;gap:8px;background:var(--well);border-radius:16px;padding:16px 20px;overflow-wrap:anywhere}
 .sum b{font-size:22px;line-height:1.3}
+.who{border:0;margin:20px 0 0;padding:16px 0 0;border-top:1.5px solid var(--line);min-width:0}
+.who legend{float:inline-start;width:100%;font-weight:800;font-size:19px;margin-block-end:10px}.who legend+*{clear:both}
+.txtb{font-weight:700;text-decoration:underline;text-underline-offset:.2em;min-height:40px}
+.lead{margin-block-end:18px;color:var(--soft)}
+.same,.picks{display:flex;flex-wrap:wrap;gap:8px}.same .note{width:100%;margin-top:6px}
+.chip small{display:block;font-weight:500;font-size:14px;color:var(--soft)}
+.fams{display:grid;gap:9px}
+.fams button{width:100%;display:grid;gap:2px;text-align:start;padding:13px 18px;border-radius:16px;background:var(--well);line-height:1.3}
+.fams button:hover{background:var(--mustard-l)}
+.fams [aria-current=true]{background:var(--green);color:#fff}
+.fams [aria-current=true]:hover{background:var(--green-d)}
+.fams b{font-size:20px}.fams em{font-style:normal;font-size:15px;opacity:.85}
+[lang=ur] .fams b{font-size:17px;line-height:2}[lang=ur] .fams span{font-size:14px;line-height:2}
+.mine{margin-block:16px;display:grid;gap:4px}
+.mine button{font-weight:800;font-size:18px;min-height:36px;text-align:start}.mine button:hover{text-decoration:underline}
+.mine .state{display:block}
+.path{display:flex;flex-wrap:wrap;gap:8px 0;align-items:center}
+.path li{display:flex;align-items:center;font-weight:700}
+.path li:not(:last-child)::after{content:"";width:18px;height:3px;background:var(--mustard);margin-inline:6px}
+.path .end span,.path .meet span{padding:4px 13px;border-radius:99px;background:var(--mustard-l)}
+.path .meet span{background:var(--green);color:#fff}
 .link{width:100%;border:1.5px solid var(--line);border-radius:var(--r);padding:11px 14px;background:var(--well);font-size:15px;direction:ltr;margin-block:14px 0}
 .story p{font-size:18px;font-weight:400;line-height:1.55;margin-block-end:13px;max-width:60ch}
 .story .by{color:var(--soft);font-weight:500;font-size:16px}
@@ -188,7 +232,7 @@ dialog::backdrop{background:rgb(22 48 34/.5)}
 #toast button{background:var(--mustard);color:var(--ink);border-radius:99px;min-height:42px;padding:4px 18px;font-weight:800;flex:none}
 
 /* list view */
-#list{position:fixed;inset:0;z-index:4;overflow:auto;background:var(--paper);padding:128px 22px 110px;outline:0}
+#list{position:fixed;inset:0;z-index:4;overflow:auto;background:var(--paper);padding:142px 22px 110px;outline:0}
 #list>ul{max-width:760px;margin:auto}
 #list ul ul{margin-inline-start:15px;border-inline-start:3px solid var(--hue);padding-inline-start:16px}
 #list li{padding-block:1px}
@@ -199,14 +243,15 @@ dialog::backdrop{background:rgb(22 48 34/.5)}
 #list .rw .sp{font-weight:500!important;color:var(--soft)}
 #list .bud .p{font-weight:500!important;color:var(--soft)}
 body.open:not(.listing) .brand{visibility:hidden}
-body.listing header{background:var(--paper);box-shadow:0 1px 0 var(--line)}
+body.listing header{background:var(--paper)}
+body.listing header::after{content:"";position:absolute;inset:auto 0 -10px;height:10px;background:var(--weave)}
 body.listing #cam,body.listing #hint,body.listing #tags{display:none}
 
-@media (min-width:721px){body.open:not(.listing) #cam{inset-inline-end:422px}body.open .find,body.open .lang{visibility:hidden}body.open #hint{display:none}body.open.listing #list{padding-inline-end:430px}}
+@media (min-width:721px){body.open:not(.listing) #cam{inset-inline-end:422px}body.open .find,body.open .lang{visibility:hidden}[dir=ltr] body.open #toast{left:calc(50% - 200px)}[dir=rtl] body.open #toast{left:calc(50% + 200px)}body.open #toast{max-width:calc(100vw - 440px)}body.open #hint{display:none}body.open.listing #list{padding-inline-end:430px}}
 @media (max-width:720px){
   header{grid-template-columns:1fr auto;padding:12px 12px;gap:8px}
-  h1{font-size:27px}.brand p{font-size:15px;line-height:1.2}
-  [lang=ur] h1{font-size:22px;line-height:1.7}[lang=ur] .brand p{font-size:12px}
+  h1{font-size:28px}.where{margin-block-start:4px}.where button{font-size:15px;min-height:32px;padding:2px 11px}
+  [lang=ur] h1{font-size:22px;line-height:1.7}[lang=ur] .where button{font-size:12px}
   .find{grid-column:1/-1;order:3}
   .lang{height:44px;padding:0 15px}
   #bar{inset-inline-start:12px;bottom:12px}
@@ -215,20 +260,37 @@ body.listing #cam,body.listing #hint,body.listing #tags{display:none}
   #cam{bottom:12px;inset-inline-end:12px}
   #cam #z-in,#cam #z-out,#cam #home span{display:none}
   #cam #home{padding:0}#cam #home svg{display:block}
-  #bar{gap:7px}
+  #bar{gap:7px;max-width:calc(100vw - 78px)}
+  #fams{display:none!important}#bar #send{padding:0 11px}#send span{display:none}
   body.open .find{visibility:hidden}
   #hint{bottom:74px;inset-inline-start:12px;left:auto;transform:none;white-space:normal;max-width:calc(100vw - 24px);border-radius:14px;line-height:1.3;font-size:15px}
   [dir=ltr] #hint{left:12px;right:auto}
   .tag .nm{font-size:14.5px;padding:4px 10px 5px}.tag small{font-size:12.5px}.tag.head .nm{font-size:15px}.tag.root .nm{font-size:17px;padding:6px 16px 7px}
   .tag.leaf .nm{padding-inline-end:4px}.plus{width:24px;height:24px;margin:3px;margin-inline-start:0}
-  #gens{inset-inline:12px;top:123px;transform:none;display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:6px;overflow-x:auto;padding-block:1px}
+  #gens{inset-inline:12px;top:calc(var(--head,138px) - 2px);transform:none;display:flex;flex-direction:row-reverse;justify-content:flex-end;gap:6px;overflow-x:auto;padding-block:1px}
   #gens button{flex:none}#gens button:not([aria-pressed=true]){padding:3px}#gens button:not([aria-pressed=true]) span{display:none}
-  #card{inset:auto 0 0;width:100%;height:56dvh;border-radius:20px 20px 0 0;padding:20px 20px 28px;animation-name:up!important}
+  #card{inset:auto 0 0;width:100%;height:56dvh;border-radius:20px 20px 0 0;padding:28px 20px calc(28px + env(safe-area-inset-bottom));animation-name:up!important}
   body.open #cam,body.open #hint,body.open #bar{display:none}
-  #list{padding:134px 14px 90px}
+  #list{padding:calc(var(--head,140px) + 22px) 14px 90px}
   #list ul ul{margin-inline-start:7px;padding-inline-start:11px}
-  .step{padding:20px 20px 22px}
+  .step{padding:30px 20px 22px}
   #toast{bottom:72px}
 }
 @keyframes up{from{transform:translateY(40%);opacity:0}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media (max-width:1100px){#hint{bottom:78px}body.open #bar{display:none}}
+/* a phone held sideways: everything on one low line, the tree gets the height */
+@media (max-height:500px) and (min-width:560px){
+  header{grid-template-columns:auto minmax(150px,240px) auto;justify-content:space-between;padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));gap:10px}
+  .brand{display:flex;align-items:center;gap:12px}
+  h1{font-size:24px}[lang=ur] h1{font-size:18px}.where{margin:0}
+  .find{grid-column:auto;order:0}
+  .find input,.lang{height:40px}.find svg{top:10px}
+  #bar,#cam{bottom:10px}#bar>button,#cam button{height:40px}.switch button{height:32px}
+  #gens{display:none}#hint{display:none}
+  .tag .nm{font-size:14px;padding:3px 10px 4px}.tag small{font-size:12px}.tag.head .nm{font-size:14.5px}.tag.root .nm{font-size:16px;padding:5px 14px 6px}.plus{width:22px;height:22px;margin:3px;margin-inline-start:0}
+  #list{padding-block:76px}
+  dialog{max-height:calc(100dvh - 12px)}
+}
+@media (max-width:350px){#bar>button{padding:0 11px}#bar .switch button{padding:0 11px}#bar{gap:5px}}
+@supports (padding:env(safe-area-inset-bottom)){@media (max-width:720px){#bar,#cam{bottom:calc(12px + env(safe-area-inset-bottom))}}}
