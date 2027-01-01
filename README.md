@@ -11,18 +11,12 @@ A 3D family tree in the browser. It starts from Khairati Khan of Shikarpur and i
 
 ## How additions reach everyone
 
-1. A visitor presses "Add and send". The entry stays in their browser and a copy goes to a private inbox: a Google Sheet that only its owner can open. If there is no internet it is sent on a later visit, and a WhatsApp link is offered instead.
-2. Someone from the family reads the new entries and accepts or declines them.
-3. Accepted people are put in a JSON file and written into the record with `node tools/apply.mjs approved.json`, then pushed. The tool throws phone numbers away.
-4. The visitor's copy disappears once the published one is there.
+1. A visitor presses "Add and send". The entry stays in their browser and a copy goes to the family's database (Firebase project `mewat-family`, free plan) with the status `pending`. If there is no internet it is sent on a later visit, and a WhatsApp link is offered instead.
+2. The owner looks at it in the [Firebase console](https://console.firebase.google.com/project/mewat-family/firestore/databases/-default-/data) under `entries`. Who sent it, and any phone number, is under `private` with the same id.
+3. To accept it, change `status` from `pending` to `approved`. The website shows it to everyone from the next time the page is opened. To decline it, write `declined`.
+4. Now and then `node tools/apply.mjs` writes approved entries into the files in `data/`, and they are pushed.
 
-### Setting up the inbox (once, free, about two minutes)
-
-1. Open the inbox sheet, then Extensions > Apps Script. Replace what is there with `tools/inbox-script.gs` and save.
-2. Deploy > New deployment > type "Web app". Execute as: **Me**. Who has access: **Anyone**. Allow it when Google asks.
-3. Put the address it gives (ending in `/exec`) in `ADDRESS` at the top of `js/inbox.js`.
-
-The address is public by design: it can hand entries in and take one back by its receipt, and nothing else. Until it is filled in, visitors send their additions as a WhatsApp link.
+Nobody can edit the tree. The rules in `tools/firestore.rules` let a visitor hand something in and nothing else: no changing, no deleting, no approving, and no reading of anything that is not approved. After changing that file, paste it in the console under Rules and publish. A sender who takes something back leaves a note under `withdrawn`.
 
 ## History
 
@@ -41,7 +35,7 @@ No build step. The record is in `data/`; `data/README.md` explains each field.
 | `js/store.js` | the people, their links, and which part is on screen |
 | `js/layout.js`, `js/scene.js`, `js/village.js` | where branches go; the 3D tree; the village around it |
 | `js/kin.js` | relationship words |
-| `js/inbox.js` | sending entries |
+| `js/inbox.js` | sending entries, and reading approved ones |
 | `js/main.js`, `js/i18n.js` | everything you tap, and its wording |
 
 ```

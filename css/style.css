@@ -52,7 +52,18 @@ ul,ol{list-style:none}
 .tag.root .nm{font-size:20px;padding:8px 20px 9px}
 [lang=ur] .tag.root .nm{font-size:17px;padding:2px 20px 7px}
 .tag.on{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--hue),var(--shadow);z-index:1}
+.tag.two{border-radius:20px}
+.nms{display:grid;gap:3px;padding:3px}
+.tag .nms .nm{border-radius:16px;padding:3px 12px 4px}
+.tag .nm.sp{display:flex;align-items:center;justify-content:center;gap:5px;background:var(--paper);color:var(--hue)}
+.tag .nm.sp b{font-size:.92em}
+.tag .nm.sp svg{width:14px;height:14px;flex:none;stroke-width:2}
+.tag:not(.head,.root,.on) .nm.sp{background:var(--well)}
+.tag .nm.sp:hover{background:var(--mustard-l)}
+.tag .nm.sp.me{box-shadow:inset 0 0 0 2.5px var(--mustard)}
+[lang=ur] .tag .nms .nm{padding:0 12px 3px}
 .tag.leaf .nm{padding-inline-end:6px}
+.tag.leaf .nms .nm{padding-inline-end:12px}
 .tag.dim{opacity:.35}
 .tag.off{opacity:0}
 .tag.bud{background:rgb(255 255 255/.88);box-shadow:none;outline:1.5px dashed var(--hue);outline-offset:-1px}
@@ -152,6 +163,7 @@ ol.line span{font-weight:800}
 .kin{display:grid;gap:12px}
 .kin dt{font-size:15px;color:var(--soft);margin-block-end:5px}
 .kin dd{margin:0;display:flex;flex-wrap:wrap;gap:7px}
+.kin.two{grid-template-columns:1fr 1fr}
 .chip{min-height:38px;padding:5px 14px;border-radius:99px;background:var(--well);font-weight:700;text-align:start}
 .chip:hover{background:var(--mustard-l)}
 .chip.bud{background:none;outline:1.5px dashed #8b9a80;outline-offset:-1.5px;font-weight:500;color:var(--soft)}

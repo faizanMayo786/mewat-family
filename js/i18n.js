@@ -32,6 +32,7 @@ const S = {
     waText: 'Assalam o alaikum. I have added to our family tree. Please open this link:',
     inTitle: 'Someone sent you family additions', inBody: 'Put these people on the tree on this device?', inYes: 'Put them on the tree', inNo: 'Not now', inBad: 'This link could not be read. Ask for it to be sent again.',
     history: 'History', noGl: 'This device cannot show the 3D tree, so here is the family as a list.', langBtn: 'اردو',
+    brother: 'Brother', sister: 'Sister', sides: 'Both sides of the family', fatherSide: 'Father’s side', motherSide: 'Mother’s side', through: (n) => `through ${n}`, ownSide: (n) => `${n}’s own family`, goBack: (n) => `Before ${n}`, sideUnknown: (n) => `The parents of ${n} are not on the tree yet. If you know them, add them here.`, fatherOfN: (n) => `${n}’s father`, nameOf: (r, n) => `${r} of ${n}: what is the name?`,
     and: 'and', skip: 'Go to the family list',
   },
   ur: {
@@ -67,6 +68,7 @@ const S = {
     waText: 'السلام علیکم۔ میں نے اپنے خاندانی درخت میں اضافہ کیا ہے۔ یہ لنک کھولیں:',
     inTitle: 'آپ کو خاندان کے نئے نام بھیجے گئے ہیں', inBody: 'کیا انہیں اس فون پر درخت میں شامل کریں؟', inYes: 'درخت میں شامل کریں', inNo: 'ابھی نہیں', inBad: 'یہ لنک پڑھا نہیں جا سکا۔ دوبارہ منگوائیں۔',
     history: 'تاریخ', noGl: 'یہ فون تھری ڈی درخت نہیں دکھا سکتا، اس لیے خاندان کی فہرست حاضر ہے۔', langBtn: 'English',
+    brother: 'بھائی', sister: 'بہن', sides: 'ددھیال اور ننھیال', fatherSide: 'والد کی طرف', motherSide: 'والدہ کی طرف', through: (n) => `بذریعہ ${n}`, ownSide: (n) => `${n} کا اپنا خاندان`, goBack: (n) => `${n} سے پہلے`, sideUnknown: (n) => `${n} کے والدین ابھی درخت پر نہیں۔ معلوم ہوں تو یہاں شامل کریں۔`, fatherOfN: (n) => `${n} کے والد`, nameOf: (r, n) => `${r}، ${n}: نام کیا ہے؟`,
     and: 'اور', skip: 'خاندان کی فہرست پر جائیں',
   },
 };

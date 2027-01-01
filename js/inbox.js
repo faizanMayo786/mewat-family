@@ -1,21 +1,52 @@
-// Hands what visitors enter to the family's private inbox: a Google Sheet only its owner can
-// open, behind the small script in tools/inbox-script.gs. The address below can take entries
-// in, never give them out. While it is empty, visitors are offered the WhatsApp link instead.
-export const ADDRESS = '';
+// Hands what visitors enter to the family's database (Firebase, free plan). The rules in
+// tools/firestore.rules let a visitor hand something in, and nothing else: no changing, no
+// removing, no looking. Entries wait as "pending" until the owner marks them "approved".
+export const ADDRESS = 'https://firestore.googleapis.com/v1/projects/mewat-family/databases/(default)/documents';
 const BOX = 'mewat-family.sent.v1', ME = 'mewat-family.sender.v1';
+const PLACE = ADDRESS.slice(ADDRESS.indexOf('projects/'));
 
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 
+// Firestore's way of writing values, limited to what a person's entry is made of.
+const wrap = (v) => (typeof v === 'boolean' ? { booleanValue: v } : typeof v === 'object' ? { mapValue: { fields: wrapAll(v) } } : { stringValue: String(v) });
+const wrapAll = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, wrap(v)]));
+const unwrap = (v) => ('mapValue' in v ? unwrapAll(v.mapValue.fields || {}) : v.stringValue ?? v.booleanValue ?? v.timestampValue);
+const unwrapAll = (f) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, unwrap(v)]));
+
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(20)), (n) => LETTERS[n % 62]).join('');
+const ask = async (path, body, ms) => {
+  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), ms);
+  try { return await fetch(ADDRESS + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: stop.signal }); } finally { clearTimeout(timer); }
+};
+
+// One hand-in becomes one document per person, so that each can be approved on its own.
+// Phone numbers and the sender go to a separate place that the website can never read.
+export function documents({ act, kind, id, entry, sender, phone }, receipt) {
+  if (act === 'withdraw') return [[`withdrawn/${id}`, {}]];
+  if (kind === 'contact') return [[`contacts/${receipt}`, { ...entry, sender, phone }]];
+  const phones = entry.filter((p) => p.phone).map((p) => `${p.name.en}: ${p.phone}`).join('\n');
+  return [...entry.map(({ phone: _, ...p }, i) => [`entries/${receipt}-${i}`, { status: 'pending', ...p }]), [`private/${receipt}`, { sender, phone, phones }]];
+}
 async function post(args) {
-  if (!ADDRESS) throw new Error('no inbox yet');
-  const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 25000);
-  try {
-    // Sent as plain text on purpose: the script cannot answer a browser's permission question.
-    const r = await (await fetch(ADDRESS, { method: 'POST', body: JSON.stringify(args), signal: stop.signal })).json();
-    if (!r.ok) throw Object.assign(new Error(r.error), { refused: true });
-    return r.id;
-  } finally { clearTimeout(timer); }
+  const receipt = newId();
+  const writes = documents(args, receipt).map(([path, data]) => ({
+    update: { name: `${PLACE}/${path}`, fields: wrapAll(data) },
+    updateTransforms: [{ fieldPath: 'sent', setToServerValue: 'REQUEST_TIME' }],
+    currentDocument: { exists: false },
+  }));
+  const r = await ask(':commit', { writes }, 25000);
+  if (!r.ok) throw Object.assign(new Error(`the database said ${r.status}`), { refused: [400, 403, 409].includes(r.status) });
+  return receipt;
+}
+
+// Everything the owner has approved, oldest first.
+export async function approved() {
+  const where = { fieldFilter: { field: { fieldPath: 'status' }, op: 'EQUAL', value: { stringValue: 'approved' } } };
+  const r = await ask(':runQuery', { structuredQuery: { from: [{ collectionId: 'entries' }], where, limit: 500 } }, 8000);
+  if (!r.ok) throw new Error(`the database said ${r.status}`);
+  return (await r.json()).filter((x) => x.document).map((x) => ({ ...unwrapAll(x.document.fields), key: x.document.name.split('/').pop() })).sort((a, b) => (a.sent < b.sent ? -1 : a.sent > b.sent ? 1 : 0));
 }
 
 export class Inbox {
@@ -84,6 +115,6 @@ export class Inbox {
   }
 
   contact(person, message) {
-    return this.call({ act: 'submit', kind: 'contact', entry: { person: person.id, name: person.name, message: message.slice(0, 400) }, sender: this.sender.name, phone: this.sender.phone });
+    return this.call({ act: 'submit', kind: 'contact', entry: { person: person.id, name: person.name.en, message: message.slice(0, 400) }, sender: this.sender.name, phone: this.sender.phone });
   }
 }

@@ -1,6 +1,7 @@
 import INDEX from '../data/index.js';
+import PUBLISHED from '../data/published.js';
 import { Store, encode, decode } from './store.js';
-import { Inbox, ADDRESS } from './inbox.js';
+import { Inbox, approved } from './inbox.js';
 import { relation } from './kin.js';
 import { t, pick, other, fullName, tagName, lateWord, getLang, setLang } from './i18n.js';
 
@@ -117,8 +118,10 @@ function buildTags() {
       continue;
     }
     const leaf = !n.kids.length;
-    const name = el('button', { class: 'nm', type: 'button', onclick: () => select(n.id) }, el('b', { dir: 'auto' }, tagName(p)), sp.length > 0 && el('small', { dir: 'auto' }, `${t('and')} ${sp.map((s) => pick(s.short || s.name)).join(', ')}`));
-    const e = el('div', { class: `tag off${kind}${leaf ? ' leaf' : ''}`, dir: document.documentElement.dir, style: `--hue:${n.hue.ink}` }, name,
+    const name = el('button', { class: 'nm', type: 'button', onclick: () => select(n.id) }, el('b', { dir: 'auto' }, tagName(p)));
+    const e = el('div', { class: `tag off${kind}${leaf ? ' leaf' : ''}${sp.length ? ' two' : ''}`, dir: document.documentElement.dir, style: `--hue:${n.hue.ink}` },
+      // Husband and wife each have their own name to tap. A small branch marks a side that is known.
+      sp.length ? el('div', { class: 'nms' }, name, sp.map((s) => el('button', { class: 'nm sp', type: 'button', 'data-id': s.id, onclick: () => select(s.id) }, s.parent && icon('tree'), el('b', { dir: 'auto' }, tagName(s))))) : name,
       leaf && el('button', { class: 'plus', type: 'button', 'aria-label': t('plus', fullName(p)), title: t('plus', fullName(p)), onclick: () => wizard({ to: n.id }) }, icon('plus')),
       !leaf && el('span', { class: 'more', 'aria-hidden': 'true' }, `+${n.kids.length}`));
     // Names on the outer boughs hang outwards, away from the trunk.
@@ -145,6 +148,7 @@ function markLine() {
   for (const g of tags) {
     g.e.classList.toggle('line', !g.bud && line.includes(g.id));
     g.e.classList.toggle('on', !g.bud && ends.includes(g.id));
+    g.e.querySelectorAll('.sp').forEach((b) => b.classList.toggle('me', who.includes(b.dataset.id)));
     g.e.classList.toggle('dim', !!gen && world.L.nodes.get(g.id).depth + 1 !== gen);
   }
   const small = phone.matches, mine = me && store.parentOf(me);
@@ -262,6 +266,22 @@ function closeCard() {
   if (world) { world.highlight(null); pad(); markLine(); world.home(); }
 }
 
+// Everyone has two sides. What is known opens; what is missing says so and can be added.
+function sides(p, parents) {
+  const plus = (label, to, as) => el('button', { class: 'chip bud', type: 'button', onclick: () => wizard({ to, as }) }, `+ ${label}`);
+  const short = (q) => pick(q.short || q.name), row = (label, ...what) => el('div', {}, el('dt', {}, label), el('dd', {}, ...what));
+  const own = p.spouseOf || store.spouses(p.id).length ? t('ownSide', short(p)) : t('goBack', short(p));
+  if (!parents.length) return [el('h3', {}, own), el('p', { class: 'note', style: 'margin-bottom:10px' }, t('sideUnknown', short(p))), el('dl', { class: 'kin', style: 'margin:0' }, el('div', {}, el('dd', {}, plus(t('father'), p.id, 'father'), plus(t('mother'), p.id, 'mother'))))];
+  const side = (label, sex) => {
+    const q = parents.find((x) => x.sex === sex);
+    if (!q) return row(label, plus(t(sex === 'f' ? 'mother' : 'father'), parents[0].id, sex === 'f' ? 'wife' : 'husband'));
+    const top = store.get(store.headOf(q.id));
+    return row(label, top !== q && el('button', { class: 'chip', type: 'button', onclick: () => openFamily(top.id) }, t('famOf', short(top)), el('small', {}, t('through', short(q)))),
+      top === q && el('button', { class: 'chip', type: 'button', onclick: () => select(q.id) }, short(q)), top === q && plus(t('fatherOfN', short(q)), q.id, 'father'));
+  };
+  return [el('h3', {}, t('sides')), el('dl', { class: 'kin two', style: 'margin:0' }, side(t('fatherSide'), 'm'), side(t('motherSide'), 'f'))];
+}
+
 function renderCard() {
   if (store.get(open).clan && !clans.length) loadClans().then(() => clans.length && open && renderCard());
   const p = store.get(open), c = $('card'), at = store.get(store.anchor(open));
@@ -295,7 +315,7 @@ function renderCard() {
       kids.length > 0 && !married && store.root !== p.id && el('button', { type: 'button', onclick: () => openFamily(p.id, p.id) }, icon('tree'), t('onlyThis')),
       store.root === p.id && store.part && el('button', { type: 'button', onclick: () => openFamily(head, p.id) }, icon('tree'), t('wholeOf', pick(store.get(head).name))),
       married && p.parent && el('button', { type: 'button', onclick: () => openFamily(head, p.id) }, icon('tree'), t('wholeOf', pick(store.get(head).name))),
-      ADDRESS && !p.late && !digits && deep < 3 && me !== p.id && el('button', { type: 'button', onclick: () => contactDialog(p) }, icon('phone'), t('askContact')),
+      !p.late && !digits && deep < 3 && me !== p.id && el('button', { type: 'button', onclick: () => contactDialog(p) }, icon('phone'), t('askContact')),
       store.published(p.id) && el('button', { type: 'button', onclick: () => share(fullName(p), `${location.origin}${address(p.id)}`) }, icon('share'), t('shareFam'))),
     line.length > 1 && el('h3', {}, t('lineTitle', pick(at.short || at.name))),
     line.length > 1 && el('ol', { class: 'line' }, line.map((q, i) => {
@@ -303,6 +323,7 @@ function renderCard() {
       const label = fullName(q) + (s.length ? ` ${t('and')} ${s.join(', ')}` : '');
       return el('li', {}, i ? el('button', { type: 'button', onclick: () => select(q.id) }, label) : el('span', {}, label));
     })),
+    ...sides(p, parents),
     (parents.length || sp.length || sibs.length || kids.length) > 0 && el('h3', {}, t('family')),
     el('dl', { class: 'kin', style: 'margin:0' },
       kin(t('father'), parents.filter((q) => q.sex === 'm')), kin(t('mother'), parents.filter((q) => q.sex === 'f')),
@@ -392,18 +413,21 @@ const dlg = $('dlg');
 function dialog(...kids) { dlg.replaceChildren(...kids.filter(Boolean)); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
 const xBtn = () => el('button', { class: 'x', type: 'button', 'aria-label': t('close'), onclick: () => dlg.close() }, icon('x'));
 
-function wizard({ to, edit, founder }) {
+function wizard({ to, edit, founder, as }) {
   hintDone();
   if (founder || store.get(edit)?.founder) loadClans();
   const target = store.get(edit || to);
   const before = edit && store.changes.find((c) => c.id === edit);
   const d = edit ? { ...(before || {}), id: edit, sex: target.sex, name: { ...(target.name || { en: '', ur: '' }) }, late: !!target.late, born: target.born, place: target.place, clan: target.clan, work: target.work, note: target.note, phone: target.phone }
     : { id: store.newId(), name: { en: '', ur: '' }, ...(founder && { sex: 'm', founder: true }) };
-  let steps = founder ? ['name', 'more', 'check'] : edit ? ['name', 'more', 'contact', 'check'] : ['who', 'name', 'more', 'contact', 'check'];
+  const PRESET = { father: { sex: 'm', fatherOf: to }, mother: { sex: 'f', fatherOf: to }, husband: { sex: 'm', spouseOf: to }, wife: { sex: 'f', spouseOf: to } };
+  if (as) Object.assign(d, PRESET[as]);
+  const adding = [...(as ? [] : ['who']), 'name', 'more', 'contact', 'check'];
+  let steps = founder ? ['name', 'more', 'check'] : edit ? ['name', 'more', 'contact', 'check'] : adding;
   let i = 0, err = '', who = inbox.sender || { name: '', phone: '' }, ask = !inbox.sender, linked = null;
   const next = () => { i++; if (steps[i] === 'contact' && d.late) i++; err = ''; draw(); };
   const back = () => {
-    if (linked) { linked = null; Object.assign(d, { id: store.newId() }); steps = ['who', 'name', 'more', 'contact', 'check']; i = 2; }
+    if (linked) { linked = null; Object.assign(d, { id: store.newId() }); steps = adding; i = steps.indexOf('name') + 1; }
     i--; if (steps[i] === 'contact' && d.late) i--; err = ''; draw(); };
   const field = (key, label, { area, optional, get = () => d[key] || '', set = (v) => (d[key] = v), ...attrs } = {}) => {
     const input = el(area ? 'textarea' : 'input', { id: `f-${key}`, ...attrs, oninput: (e) => set(e.target.value) });
@@ -417,9 +441,10 @@ function wizard({ to, edit, founder }) {
       return [el('h2', {}, t('who', fullName(target))), el('div', { class: 'opts' },
         opt('son', { sex: 'm', parent: at.id }), opt('daughter', { sex: 'f', parent: at.id }),
         !target.spouseOf && (target.sex === 'f' ? opt('husband', { sex: 'm', spouseOf: to }) : opt('wife', { sex: 'f', spouseOf: to })),
-        canFather && opt('father', { sex: 'm', fatherOf: to }))];
+        canFather && opt('father', PRESET.father), canFather && opt('mother', PRESET.mother),
+        target.parent && opt('brother', { sex: 'm', parent: target.parent }), target.parent && opt('sister', { sex: 'f', parent: target.parent }))];
     },
-    name: () => [el('h2', {}, t(founder ? 'founderTitle' : 'sName')), founder && el('p', { class: 'note', style: 'margin-bottom:16px' }, t('founderNote')), edit && !target.name && el('p', { class: 'note', style: 'margin-bottom:16px' }, t('unnamedNote')),
+    name: () => [el('h2', {}, as ? t('nameOf', t(as), fullName(target)) : t(founder ? 'founderTitle' : 'sName')), founder && el('p', { class: 'note', style: 'margin-bottom:16px' }, t('founderNote')), edit && !target.name && el('p', { class: 'note', style: 'margin-bottom:16px' }, t('unnamedNote')),
       field('en', t('nameEn'), { get: () => d.name.en, set: (v) => (d.name.en = v), maxlength: 60, autocomplete: 'off', dir: 'ltr', autocapitalize: 'words' }),
       field('ur', t('nameUr'), { get: () => d.name.ur, set: (v) => (d.name.ur = v), maxlength: 60, autocomplete: 'off', dir: 'rtl', lang: 'ur', optional: true }),
       (() => { const c = el('input', { type: 'checkbox', id: 'f-late', onchange: (e) => (d.late = e.target.checked) }); c.checked = !!d.late; return el('label', { class: 'chk' }, c, t('isLate')); })(),
@@ -429,7 +454,7 @@ function wizard({ to, edit, founder }) {
     contact: () => [el('h2', {}, t('sContact')), field('phone', t('phone'), { optional: true, type: 'tel', inputmode: 'tel', maxlength: 20, dir: 'ltr', placeholder: '+92 300 1234567' }), el('p', { class: 'note' }, t('phoneNote'))],
     check: () => {
       const up = store.get(d.parent || d.spouseOf || d.fatherOf);
-      const rel = d.parent ? (d.sex === 'f' ? 'daughter' : 'son') : d.spouseOf ? (d.sex === 'f' ? 'wife' : 'husband') : 'father';
+      const rel = d.fatherOf ? (d.sex === 'f' ? 'mother' : 'father') : d.parent ? (d.sex === 'f' ? 'daughter' : 'son') : d.sex === 'f' ? 'wife' : 'husband';
       return [el('h2', {}, t('sCheck')), el('div', { class: 'sum' }, el('b', {}, d.name.en || d.name.ur), d.name.en && d.name.ur && el('span', { class: 'ur', style: 'text-align:end' }, d.name.ur),
         up && !edit && el('span', {}, t('relOf', t(rel), fullName(up))), d.late && el('span', {}, lateWord(d)), ...['born', 'place', 'clan', 'work', 'note', !d.late && 'phone'].map((k) => d[k] && el('span', {}, `${t(k)}: `, el('bdi', {}, d[k])))),
         ask ? el('fieldset', { class: 'who' }, el('legend', {}, t('senderTitle')),
@@ -449,7 +474,7 @@ function wizard({ to, edit, founder }) {
       const old = store.changes.find((c) => c.id === p.id) || {};
       linked = p;
       Object.assign(d, old, { id: p.id, name: { ...p.name }, late: !!p.late, [key]: d[key] });
-      steps = ['who', 'name', 'check']; i = 2; err = ''; draw();
+      steps = [...(as ? [] : ['who']), 'name', 'check']; i = steps.length - 1; err = ''; draw();
     } }, fullName(p), place(p) && el('small', {}, place(p))))] : []));
   };
   const submit = (e) => {
@@ -668,8 +693,13 @@ async function route() {
   else if (h && h !== open && (await findPerson(h)) && store.get(h).name) select(h);
 }
 
+// Entries the owner has approved since the files were last written. The site opens without
+// them if the database is slow, and adds them when they come.
 const want = params.get('family');
+const news = approved().then((list) => list.filter((p) => !PUBLISHED.includes(p.key)), () => []);
 await loadFamily(INDEX.some((f) => f.id === want) ? want : INDEX[0].id);
+const early = await Promise.race([news, new Promise((r) => setTimeout(r, 2500))]);
+if (early) store.approve(early);
 if (want && (await findPerson(want))) store.setView(want);
 else store.setView(store.headOf(INDEX[0].id));
 const from = location.hash.slice(1);
@@ -697,6 +727,7 @@ try {
 }
 route();
 if (params.has('debug')) window.__app = { world, store, select, inbox, openFamily, relateDialog, dump: () => tags.map((g) => [g.id, g.x, g.y, g.w, g.h, g.shown]) };
+if (!early) { const late = await news; if (store.approve(late)) { changed(); route(); } }
 // Entries that have since been published are part of the record now; the rest are tried again.
 {
   const done = inbox.arrived(store.changes, (id) => store.base.find((p) => p.id === id));

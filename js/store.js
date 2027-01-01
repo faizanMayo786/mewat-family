@@ -2,7 +2,7 @@
 const KEY = 'mewat-family.changes.v1';
 const ID = /^[a-z0-9-]{1,40}$/i;
 const LIMITS = { en: 60, ur: 60, born: 12, place: 80, clan: 60, work: 120, note: 400, phone: 20 };
-const MAX_PEOPLE = 200;
+const MAX_PEOPLE = 500;
 
 const text = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n) : '');
 
@@ -103,7 +103,17 @@ export class Store {
   addBase(people) {
     const have = new Set(this.base.map((p) => p.id));
     this.base = [...this.base, ...people.filter((p) => !have.has(p.id))];
+    if (this.okayed) this.approve(this.okayed); else this.rebuild();
+  }
+
+  // Entries the owner has approved count as published from that moment on.
+  approve(list) {
+    this.okayed = list; // someone may belong to a family that is not loaded yet
+    const people = cleanAll(list).map(({ phone, ...p }) => p);
+    if (!people.length) return false;
+    this.base = [...merge(this.base, people).values()].map(({ local, added, ...p }) => p);
     this.rebuild();
+    return true;
   }
 
   rebuild() {

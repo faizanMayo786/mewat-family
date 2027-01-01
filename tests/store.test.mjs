@@ -5,7 +5,7 @@ import INDEX from '../data/index.js';
 import { merge, encode, decode, cleanPerson, Store as Base } from '../js/store.js';
 import { S_KEYS } from '../js/i18n.js';
 import { relation } from '../js/kin.js';
-import { Inbox } from '../js/inbox.js';
+import { Inbox, documents } from '../js/inbox.js';
 
 const FILES = await Promise.all(INDEX.map(async (f) => ({ ...f, people: (await import(`../data/families/${f.id}.js`)).default.people })));
 const PEOPLE = FILES.flatMap((f) => f.people);
@@ -140,19 +140,25 @@ test('the inbox sends once, keeps what failed, and knows what was published', as
   assert.deepEqual(box.arrived(edit, () => ({ id: 'arif', sex: 'm', name: edit[0].name })), []);
   assert.deepEqual(box.arrived(edit, () => ({ ...edit[0], parent: 'rabia' })), ['arif']);
 });
-test('the sheet script stores entries as text, refuses rubbish and takes back', async () => {
-  const { readFileSync } = await import('node:fs'), rows = [], props = {};
-  const sheet = { getLastRow: () => rows.length, appendRow: (r) => rows.push(r), getRange: (r, col) => (r === 'A:A' ? { createTextFinder: (t) => ({ matchEntireCell: () => ({ findNext: () => { const i = rows.findIndex((x) => x[0] === t); return i < 0 ? null : { getRow: () => i + 1 }; } }) }) } : { setNumberFormat() { return this; }, setValues: ([v]) => { rows[r - 1] = v; }, setValue: (v) => { rows[r - 1][col - 1] = v; } }) };
-  const run = new Function('LockService', 'SpreadsheetApp', 'PropertiesService', 'Utilities', 'ContentService', `${readFileSync(new URL('../tools/inbox-script.gs', import.meta.url), 'utf8')}; return doPost;`)(
-    { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) }, { getActiveSpreadsheet: () => ({ getSheets: () => [sheet] }) },
-    { getScriptProperties: () => ({ getProperty: (k) => props[k], setProperty: (k, v) => (props[k] = v) }) }, { getUuid: () => crypto.randomUUID() },
-    { MimeType: {}, createTextOutput: (t) => ({ setMimeType: () => JSON.parse(t) }) });
-  const send = (o) => run({ postData: { contents: JSON.stringify(o) } });
-  const r = send({ act: 'submit', kind: 'people', entry: [{ id: 'a' }], sender: '=HYPERLINK("x")', phone: '+92 300' });
-  assert.ok(r.ok && rows[1][5] === 'new' && !rows[1][3].startsWith('=') && rows[1][4] === '+92 300');
-  assert.equal(send({ act: 'submit', kind: 'people', entry: {} }).ok, false);
-  assert.equal(send({ act: 'submit', kind: 'other', entry: [1] }).ok, false);
-  assert.equal(run({ postData: { contents: 'x' } }).ok, false);
-  assert.ok(send({ act: 'withdraw', id: r.id }).ok);
-  assert.equal(rows[1][5], 'withdrawn');
+test('phone numbers and the sender never travel with the entry itself', () => {
+  const r = 'A'.repeat(20), docs = documents({ act: 'submit', kind: 'people', sender: 'Ali', phone: '0300', entry: [cleanPerson({ id: 'n1', parent: 'usman', name: { en: 'A' }, phone: '0311 1' }), cleanPerson({ id: 'n2', parent: 'usman', name: { en: 'B' } })] }, r);
+  assert.deepEqual(docs.map(([p]) => p), [`entries/${r}-0`, `entries/${r}-1`, `private/${r}`]);
+  for (const [path, d] of docs.slice(0, 2)) { assert.equal(d.status, 'pending', path); assert.ok(!('phone' in d) && !('sender' in d)); }
+  assert.deepEqual(docs[2][1], { sender: 'Ali', phone: '0300', phones: 'A: 0311 1' });
+  assert.deepEqual(documents({ act: 'withdraw', id: r }), [[`withdrawn/${r}`, {}]]);
+});
+test('approved entries count as published, without phone numbers, also when their family loads later', () => {
+  const s = new Store(OLD);
+  s.approve([{ id: 'n1', sex: 'f', parent: 'usman', name: { en: 'New' }, phone: '0300', status: 'approved' }, { id: 'n2', parent: 'later', name: { en: 'Waits' } }]);
+  assert.ok(s.published('n1') && !s.get('n1').phone && !s.get('n1').local);
+  assert.ok(!s.get('n2'));
+  s.addBase([{ id: 'later', sex: 'm', name: { en: 'L', ur: 'L' } }]);
+  assert.ok(s.published('n2') && s.published('n1'));
+});
+test('a mother can be added before any father, and a father after her', () => {
+  const s = new Store(OLD);
+  s.put({ id: 'nm', sex: 'f', fatherOf: 'mkhan', name: { en: 'Mum' } });
+  assert.deepEqual(s.parents('mkhan').map((p) => p.id), ['nm']);
+  s.put({ id: 'nd', sex: 'm', spouseOf: 'nm', name: { en: 'Dad' } });
+  assert.deepEqual(s.parents('mkhan').map((p) => p.sex).sort(), ['f', 'm']);
 });

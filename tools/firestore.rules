@@ -1,0 +1,46 @@
+rules_version = '2';
+// The family's database. Visitors can hand something in. They can never change, remove or
+// look through anything. An entry is seen by the website only after its "status" has been
+// changed to "approved" by the owner, in the Firebase console.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function text(d, k, n) { return !(k in d) || (d[k] is string && d[k].size() <= n); }
+    function yes(d, k) { return !(k in d) || d[k] == true; }
+    function link(d, k) { return !(k in d) || (d[k] is string && d[k].matches('[A-Za-z0-9-]{1,40}')); }
+    function goodId(id) { return id.matches('[A-Za-z0-9]{20}(-[0-9]{1,2})?'); }
+
+    // A new person, or a correction to someone already on the tree
+    match /entries/{id} {
+      allow get, list: if resource.data.status == 'approved';
+      allow create: if goodId(id) && entry(request.resource.data);
+      function entry(d) {
+        return d.keys().hasOnly(['status', 'sent', 'id', 'sex', 'name', 'parent', 'spouseOf', 'fatherOf', 'late', 'founder', 'born', 'place', 'clan', 'work', 'note'])
+          && d.keys().hasAll(['status', 'sent', 'id', 'sex', 'name'])
+          && d.status == 'pending' && d.sent == request.time
+          && link(d, 'id') && d.sex in ['m', 'f']
+          && d.name is map && d.name.keys().hasOnly(['en', 'ur']) && text(d.name, 'en', 60) && text(d.name, 'ur', 60)
+          && link(d, 'parent') && link(d, 'spouseOf') && link(d, 'fatherOf') && yes(d, 'late') && yes(d, 'founder')
+          && text(d, 'born', 12) && text(d, 'place', 80) && text(d, 'clan', 60) && text(d, 'work', 120) && text(d, 'note', 400);
+      }
+    }
+    // Who sent it, and phone numbers. Never readable through the website.
+    match /private/{id} {
+      allow create: if goodId(id)
+        && request.resource.data.keys().hasOnly(['sent', 'sender', 'phone', 'phones'])
+        && request.resource.data.sent == request.time
+        && text(request.resource.data, 'sender', 60) && text(request.resource.data, 'phone', 20) && text(request.resource.data, 'phones', 4000);
+    }
+    // "Please pass on my number to this relative"
+    match /contacts/{id} {
+      allow create: if goodId(id)
+        && request.resource.data.keys().hasOnly(['sent', 'person', 'name', 'message', 'sender', 'phone'])
+        && request.resource.data.sent == request.time && link(request.resource.data, 'person')
+        && text(request.resource.data, 'name', 130) && text(request.resource.data, 'message', 400)
+        && text(request.resource.data, 'sender', 60) && text(request.resource.data, 'phone', 20);
+    }
+    // A sender took something back: a note naming it, the entry itself stays as it was
+    match /withdrawn/{id} {
+      allow create: if goodId(id) && request.resource.data.keys().hasOnly(['sent']) && request.resource.data.sent == request.time;
+    }
+  }
+}

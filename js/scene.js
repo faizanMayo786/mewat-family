@@ -160,7 +160,7 @@ export class World {
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, { uT: this.u.time, uG: this.u.grow, uW: this.u.wind, uC: this.u.C });
       sh.vertexShader = sh.vertexShader
-        .replace('#include <common>', `#include <common>\nuniform float uT,uG,uW; uniform vec3 uC; ${always ? '' : 'attribute float aT;'}`)
+        .replace('#include <common>', `#include <common>\nuniform float uT,uG,uW; uniform vec3 uC; ${always ? '' : 'attribute float aT; attribute vec3 aN;'}`)
         .replace('#include <begin_vertex>', `#include <begin_vertex>
           vec3 ip = instanceMatrix[3].xyz;
           ${always ? '' : 'transformed *= smoothstep(aT, aT + .13, uG);'}
@@ -170,7 +170,7 @@ export class World {
       sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;');
       if (!always) {
         sh.vertexShader = sh.vertexShader.replace('#include <defaultnormal_vertex>', `#include <defaultnormal_vertex>
-          transformedNormal = normalize(mix(normalize(transformedNormal), normalize(normalMatrix * normalize(instanceMatrix[3].xyz - uC)), .72));`);
+          transformedNormal = normalize(normalMatrix * aN);`);
       }
     };
     mat.customProgramCacheKey = () => `sway${amount}${always}`;
@@ -256,8 +256,6 @@ export class World {
     const lush = L.grow ** 0.45, leaves = [];
     const bloom = (h) => (h.color ||= new THREE.Color(h.bloom));
     this.rings = new Map();
-    const people = [...L.nodes.values()].map((n) => n.pos);
-    const bareNear = (p) => people.some((q) => Math.abs(q.x - p.x) < 0.85 && Math.abs(q.y - p.y) < 0.75 && p.z > q.z - 0.35);
     for (const e of L.edges.values()) {
       const seg = Math.max(10, Math.round(e.L * 2.2));
       const at = (k) => {
@@ -269,21 +267,23 @@ export class World {
       tint = plain.clone().lerp(bloom(L.nodes.get(e.id).hue), 0.5);
       this.rings.set(e.id, tube(span(seg, at), span(seg, rad), span(seg, time), e.r0 > 0.25 ? 12 : 7, 0.03));
       const rnd = rng(e.seed);
-      // Leaves gather where a branch ends, behind the name, so the branch itself stays readable.
-      const node = L.nodes.get(e.id), hue = bloom(node.hue);
-      const from0 = e.end ? 0.42 : 0.5, twigs = e.end ? (node.named ? 17 : 8) : 10;
-      for (let i = 0; i < twigs; i++) {
-        const k1 = from0 + (1 - from0) * ((i + rnd() * 0.6) / twigs), from = at(k1), out = node.out;
-        const side = i % 2 ? 1 : -1;
-        const dir = new THREE.Vector3(out.y * side, -out.x * side, 0).multiplyScalar(0.8 + rnd() * 0.4).addScaledVector(out, 0.5 + rnd() * 0.5).add(new THREE.Vector3(0, 0, -0.75 + rnd() * 0.7)).normalize();
-        const len = lush * (0.9 + rnd() * 1.5) * (node.named ? 1 : 0.6), tt = Math.min(0.84, time(k1));
-        const pt = (s) => from.clone().addScaledVector(dir, len * s).add(new THREE.Vector3(0, -0.2 * s * s * len, 0));
-        tube(span(5, pt), span(5, (s) => 0.04 * (1 - s) + 0.012), span(5, (s) => tt + s * 0.06), 5);
-        const count = small ? 26 : 46;
-        for (let j = 0; j < count; j++) {
-          const s = 0.25 + 0.85 * Math.sqrt(rnd());
-          const p = pt(s).add(new THREE.Vector3(rnd() - 0.5, rnd() - 0.5, rnd() - 0.8).multiplyScalar(1.15 * lush));
-          if (!bareNear(p)) leaves.push({ p, t: Math.min(0.86, tt + 0.05 + rnd() * 0.05), s: lush * (0.4 + rnd() * 0.34), a: rnd() * 6.28, b: rnd() * 1.5 - 0.3, c: rnd(), hue });
+      // Foliage sits in round puffs behind each name, so the branch itself stays readable.
+      const node = L.nodes.get(e.id), hue = bloom(node.hue), out = node.out;
+      const puffs = e.end ? (node.named ? 7 : 3) : 4, across = new THREE.Vector3(out.y, -out.x, 0);
+      for (let i = 0; i < puffs; i++) {
+        const side = ((i + 0.5) / puffs - 0.5) * 2, k1 = e.end ? 0.72 + 0.28 * (1 - Math.abs(side)) : 0.62 + 0.3 * rnd();
+        const from = at(k1), size = lush * (node.named ? 0.86 + rnd() * 0.34 : 0.62 + rnd() * 0.2) * (e.end ? 1 : 0.72);
+        const c = from.clone().addScaledVector(across, side * lush * (e.end ? 1.75 : 1.15)).addScaledVector(out, lush * (e.end ? 0.75 * (1 - side * side) - 0.25 + rnd() * 0.3 : rnd() * 0.5 - 0.35));
+        c.z -= lush * (0.55 + rnd() * 0.75);
+        const tt = Math.min(0.82, time(k1)), bend = from.clone().lerp(c, 0.5).addScaledVector(out, -0.15);
+        tube(span(6, (q) => from.clone().multiplyScalar((1 - q) ** 2).addScaledVector(bend, 2 * q * (1 - q)).addScaledVector(c, q * q)), span(6, (q) => (0.06 * (1 - q) + 0.02) * lush), span(6, (q) => tt + q * 0.05), 5);
+        const count = Math.round((small ? 46 : 74) * (node.named ? 1 : 0.7));
+        for (let m = 0; m < count; m++) {
+          // spread evenly over a slightly flattened ball, with a few leaves further in
+          const y = 1 - (2 * (m + 0.5)) / count, a = m * 2.39996 + e.seed * 6, h = Math.sqrt(1 - y * y);
+          const n = new THREE.Vector3(Math.cos(a) * h, y, Math.sin(a) * h), deep = 0.74 + 0.26 * rnd();
+          const p = n.clone().multiply(new THREE.Vector3(1.12, 0.86, 0.95)).multiplyScalar(size * deep).add(c);
+          leaves.push({ p, n: n.clone().addScaledVector(Y, 0.25).normalize(), t: Math.min(0.86, tt + 0.03 + rnd() * 0.05), s: size * (0.84 + rnd() * 0.3), spin: rnd() * 6.283, tip: (rnd() - 0.5) * 0.9, lit: 0.5 + 0.5 * n.y, deep, c: rnd(), hue });
         }
       }
     }
@@ -294,27 +294,35 @@ export class World {
     wood.castShadow = wood.receiveShadow = true;
     this.tree.add(wood);
 
-    // foliage
-    this.leafGeo ||= leafShape(6);
-    this.bigGeo ||= leafShape(22);
-    if (!this.leafMat) { this.leafMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); this.sway(this.leafMat, 0.22); }
+    // foliage: green underneath and inside, the family's blossom colour where the light falls
+    this.leafGeo ||= new THREE.PlaneGeometry(1.5, 1.5);
+    if (!this.leafMat) { this.leafMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: sprig(), alphaTest: 0.45 }); this.sway(this.leafMat, 0.05); }
+    const leafy = new THREE.Color(), deepGreen = new THREE.Color(0x3c6b2c), green = new THREE.Color(0x7fa83c);
     this.foliage = this.instances(leaves, this.leafMat, this.leafGeo, (l) => {
-      const c = new THREE.Color();
-      c.setHSL(0.27 + l.c * 0.09, 0.46 + l.c * 0.1, 0.27 + ((l.c * 7) % 1) * 0.15);
-      return c.lerp(l.hue, (l.c * 13) % 1 < 0.42 ? 0.88 : 0.16); // flowers among the green
+      leafy.copy(deepGreen).lerp(green, l.lit * 0.8 + l.c * 0.2);
+      const k = THREE.MathUtils.smoothstep(l.lit + (l.c - 0.5) * 0.35, 0.12, 0.62);
+      return leafy.lerp(l.hue, k * 0.86).multiplyScalar(0.72 + 0.34 * l.lit * l.deep);
     });
 
-    // one large leaf for each person, a second beside it for a husband or wife
+    // an open flower for each person, a second beside it for a husband or wife, a pale one
+    // for a child whose name is still missing
     const big = [];
     for (const n of L.nodes.values()) {
       if (n.onTrunk) continue;
       const t = L.edges.get(n.id).t1 - 0.03, person = store.get(n.id), sp = store.spouses(n.id);
-      const lean = (n.angle || 0) * 0.35;
-      big.push({ id: n.id, p: n.pos.clone().add(new THREE.Vector3(0, 0, 0.2)), t, s: lush * (person.name ? 1.4 : 0.95), face: lean + (sp.length ? 0.42 : 0), named: !!person.name, hue: bloom(n.hue) });
-      sp.forEach((s, i) => big.push({ id: s.id, p: n.pos.clone().add(new THREE.Vector3(0.05, 0, 0.15 - i * 0.1)), t, s: lush * 1.05, face: lean - 0.6 - i * 0.5, named: true, spouse: true, hue: bloom(n.hue) }));
+      const turn = hashTurn(n.id), side = sp.length ? 0.34 * lush : 0;
+      big.push({ id: n.id, p: n.pos.clone().add(new THREE.Vector3(-side, 0.34 * lush, 0.3)), t, s: lush * (person.name ? 0.56 : 0.36), face: turn, named: !!person.name, hue: bloom(n.hue) });
+      sp.forEach((s, i) => big.push({ id: s.id, p: n.pos.clone().add(new THREE.Vector3(side * (1 + i), 0.4 * lush + i * 0.1, 0.22 - i * 0.08)), t, s: lush * 0.46, face: turn + 0.5, named: true, spouse: true, hue: bloom(n.hue) }));
     }
-    if (!this.bigMat) { this.bigMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: veins(), emissive: 0x2a2620, emissiveIntensity: 0.6 }); this.sway(this.bigMat, 0.05); }
-    this.big = this.instances(big, this.bigMat, this.bigGeo, (l) => (l.named ? (l.spouse ? l.hue.clone().lerp(plain, 0.45) : l.hue) : l.hue.clone().lerp(plain, 0.72)));
+    this.bigGeo ||= flowerShape();
+    this.heartGeo ||= new THREE.SphereGeometry(0.2, 12, 8).scale(1, 1, 0.6).translate(0, 0, 0.1);
+    if (!this.bigMat) {
+      this.bigMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: petals(), emissive: 0x3a342c, emissiveIntensity: 0.8 });
+      this.heartMat = new THREE.MeshLambertMaterial({ emissive: 0x4a3000, emissiveIntensity: 0.6 });
+      this.sway(this.bigMat, 0.02); this.sway(this.heartMat, 0.02);
+    }
+    this.big = this.instances(big, this.bigMat, this.bigGeo, (l) => l.hue.clone().lerp(plain, !l.named ? 0.78 : l.spouse ? 0.55 : 0.22));
+    this.instances(big, this.heartMat, this.heartGeo, (l) => new THREE.Color(l.named ? 0xffc21a : 0xe9dcae));
     this.bigIds = big.map((b) => b.id);
 
     // a pale arc for each generation
@@ -332,14 +340,20 @@ export class World {
   instances(list, mat, shape, color) {
     const geo = shape.clone();
     geo.setAttribute('aT', new THREE.InstancedBufferAttribute(new Float32Array(list.map((l) => l.t)), 1));
+    geo.setAttribute('aN', new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((l) => (l.n ? l.n.toArray() : [-0.15, 0.45, 0.88]))), 3));
     const m = new THREE.InstancedMesh(geo, mat, Math.max(1, list.length));
     m.count = list.length;
     const o = new THREE.Object3D();
     list.forEach((l, i) => {
       o.position.copy(l.p);
       o.rotation.set(0, 0, 0);
-      if (l.face !== undefined) o.rotation.set(0.18, 0, -l.face);
-      else { o.rotation.order = 'YXZ'; o.rotation.set(l.b, l.a, 0); }
+      if (l.face !== undefined) o.rotation.set(-0.12, 0, l.face);
+      else {
+        // cards lean half outwards from their puff and half towards the viewer
+        o.up.set(0, 1, 0);
+        o.lookAt(l.p.x + l.n.x * 0.75, l.p.y + l.n.y * 0.55, l.p.z + Math.abs(l.n.z) * 0.6 + 0.55);
+        o.rotateX(l.tip); o.rotateZ(l.spin);
+      }
       o.scale.setScalar(l.s);
       o.updateMatrix();
       m.setMatrixAt(i, o.matrix);
@@ -533,17 +547,21 @@ export class World {
   }
 }
 
-// A peepal leaf: rounded shoulders and a long drawn-out tip, folded along the middle
-function leafShape(rows) {
-  const pos = [], uv = [], idx = [];
-  for (let i = 0; i <= rows; i++) {
-    const k = i / rows, y = k * 1.08;
-    const w = k < 0.62 ? 0.4 * Math.sin(Math.min(1, k / 0.62) ** 0.62 * Math.PI) ** 0.8 + 0.07 * Math.sin((k / 0.62) * Math.PI * 0.5) : 0.07 * ((1 - k) / 0.38) ** 1.3;
-    const z = -0.16 * y * y;
-    pos.push(-w, y, z + w * 0.28, 0, y, z, w, y, z + w * 0.28);
-    uv.push(0.5 - w, k, 0.5, k, 0.5 + w, k);
+const hashTurn = (id) => ([...id].reduce((a, c) => a + c.charCodeAt(0), 0) % 12) / 10;
+
+// A five-petalled flower, gently cupped
+function flowerShape() {
+  const pos = [0, 0, 0], uv = [0.5, 0.5], idx = [], around = 60, rings = 4;
+  for (let r = 1; r <= rings; r++) for (let i = 0; i < around; i++) {
+    const a = (i / around) * Math.PI * 2, k = r / rings, edge = 0.62 + 0.38 * Math.abs(Math.cos(a * 2.5)) ** 0.55, d = k * (k < 0.5 ? 1 : 1 + (edge - 1) * (k - 0.5) * 2);
+    pos.push(Math.cos(a) * d, Math.sin(a) * d, 0.2 * k * k - 0.02);
+    uv.push(0.5 + Math.cos(a) * d * 0.5, 0.5 + Math.sin(a) * d * 0.5);
   }
-  for (let i = 0; i < rows; i++) { const a = i * 3; idx.push(a, a + 1, a + 3, a + 1, a + 4, a + 3, a + 1, a + 2, a + 4, a + 2, a + 5, a + 4); }
+  const at = (r, i) => 1 + (r - 1) * around + (i % around);
+  for (let i = 0; i < around; i++) {
+    idx.push(0, at(1, i), at(1, i + 1));
+    for (let r = 1; r < rings; r++) idx.push(at(r, i), at(r + 1, i), at(r + 1, i + 1), at(r, i), at(r + 1, i + 1), at(r, i + 1));
+  }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -552,19 +570,38 @@ function leafShape(rows) {
   return g;
 }
 
-function veins() {
+const picture = (size, draw) => {
   const c = document.createElement('canvas');
-  c.width = c.height = 256;
-  const x = c.getContext('2d');
-  const g = x.createLinearGradient(0, 0, 256, 0);
-  g.addColorStop(0, '#fff'); g.addColorStop(0.5, '#f1dfbd'); g.addColorStop(1, '#fff');
-  x.fillStyle = g; x.fillRect(0, 0, 256, 256);
-  x.strokeStyle = 'rgba(150,84,0,.42)'; x.lineCap = 'round';
-  x.lineWidth = 4; x.beginPath(); x.moveTo(128, 256); x.lineTo(128, 0); x.stroke();
-  x.lineWidth = 1.8;
-  for (let i = 0; i < 8; i++) for (const d of [-1, 1]) { const y = 238 - i * 20; x.beginPath(); x.moveTo(128, y); x.quadraticCurveTo(128 + d * 50, y - 12, 128 + d * 100, y - 48); x.stroke(); }
+  c.width = c.height = size;
+  draw(c.getContext('2d'));
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
   return t;
-}
+};
+
+// Petals: paler towards the rim, a soft line between each pair
+const petals = () => picture(256, (x) => {
+  const g = x.createRadialGradient(128, 128, 20, 128, 128, 128);
+  g.addColorStop(0, '#c9a9a0'); g.addColorStop(0.4, '#f2e6e0'); g.addColorStop(1, '#ffffff');
+  x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+  x.lineCap = 'round';
+  for (let i = 0; i < 5; i++) {
+    const a = -((i + 0.5) / 5) * 6.2832;
+    x.strokeStyle = 'rgba(60,20,30,.3)'; x.lineWidth = 5; x.beginPath(); x.moveTo(128, 128); x.lineTo(128 + Math.cos(a) * 82, 128 + Math.sin(a) * 82); x.stroke();
+    for (const d of [-0.16, 0, 0.16]) { const b = -(i / 5) * 6.2832 + d; x.strokeStyle = 'rgba(120,50,60,.16)'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(128 + Math.cos(b) * 34, 128 + Math.sin(b) * 34); x.lineTo(128 + Math.cos(b) * 92, 128 + Math.sin(b) * 92); x.stroke(); }
+  }
+});
+
+// A sprig of broad, rounded leaves. One card carries many, so the crown looks soft and full.
+const sprig = () => picture(512, (x) => {
+  const r = rng(0.73);
+  for (let i = 0; i < 46; i++) {
+    const a = i * 2.39996, d = 205 * Math.sqrt(1 - i / 46), cx = 256 + Math.cos(a) * d * 0.86, cy = 256 + Math.sin(a) * d * 0.86, l = 46 + r() * 16, w = l * 0.62, v = 176 + Math.round(r() * 79);
+    x.save(); x.translate(cx, cy); x.rotate(a + (r() - 0.5) * 1.3);
+    x.fillStyle = `rgb(${v},${v},${v})`;
+    x.beginPath(); x.moveTo(-l, 0); x.bezierCurveTo(-l * 0.55, -w, l * 0.35, -w * 0.95, l, 0); x.bezierCurveTo(l * 0.35, w * 0.95, -l * 0.55, w, -l, 0); x.fill();
+    x.strokeStyle = 'rgba(0,0,0,.13)'; x.lineWidth = 2.5; x.beginPath(); x.moveTo(-l * 0.9, 0); x.lineTo(l * 0.8, 0); x.stroke();
+    x.restore();
+  }
+});

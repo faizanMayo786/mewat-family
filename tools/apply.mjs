@@ -1,18 +1,22 @@
 // Puts checked submissions into the published record.
 //
-//   node tools/apply.mjs approved.json [--dry]
+//   node tools/apply.mjs [people.json] [--dry]
 //
-// approved.json is an array of people (the payload of one or more submissions, after a
-// person has read and accepted them). Phone numbers are always thrown away here.
+// Without a file it takes every entry marked "approved" in the database that is not in the
+// files yet, and notes it in data/published.js. Phone numbers are always thrown away here.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { cleanAll, merge } from '../js/store.js';
+import { approved } from '../js/inbox.js';
+import published from '../data/published.js';
 
 const root = new URL('../data/', import.meta.url), dry = process.argv.includes('--dry');
 const index = (await import('../data/index.js')).default.map((f) => ({ ...f }));
 const files = new Map();
 for (const f of index) files.set(f.id, structuredClone((await import(`../data/families/${f.id}.js`)).default));
 
-const people = cleanAll(JSON.parse(readFileSync(process.argv[2], 'utf8')));
+const file = process.argv.slice(2).find((a) => !a.startsWith('--'));
+const taken = file ? JSON.parse(readFileSync(file, 'utf8')) : (await approved()).filter((p) => !published.includes(p.key));
+const people = cleanAll(taken);
 for (const p of people) delete p.phone;
 
 const base = [...files.values()].flatMap((f) => f.people), before = new Map(base.map((p) => [p.id, p]));
@@ -57,8 +61,11 @@ for (const [id, file] of files) for (const p of file.people) for (const k of ['p
 }
 for (const f of index) f.count = files.get(f.id).people.length;
 
+const done = taken.filter((p) => p.key && after.has(p.id)).map((p) => p.key);
+
 console.log(`${people.length} read, files changed: ${[...touched].join(', ') || 'none'}`);
 if (!dry) {
+  if (done.length) { const u = new URL('published.js', root), old = readFileSync(u, 'utf8'); writeFileSync(u, `${old.slice(0, old.indexOf('export default'))}export default ${JSON.stringify([...published, ...done], null, 1)};\n`); }
   const old = readFileSync(new URL('index.js', root), 'utf8');
   writeFileSync(new URL('index.js', root), `${old.slice(0, old.indexOf('export default'))}export default [\n${index.map((f) => `  ${JSON.stringify(f)},`).join('\n')}\n];\n`);
   for (const id of touched) {
