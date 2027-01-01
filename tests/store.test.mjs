@@ -100,6 +100,11 @@ test('cousins who marry: their children appear once', () => {
   const s = new Store();
   add(s, { id: 'c1', parent: 'wali' }, { id: 'c2', sex: 'f', parent: 'gulzar', spouseOf: 'c1' }, { id: 'c3', parent: 'c1' });
   assert.equal([...s.tree.values()].flatMap((n) => n.kids).filter((k) => k === 'c3').length, 1);
+  assert.equal(s.tree.get('c3').parent, 'c1');
+  add(s, { id: 'c4', parent: 'usman' }, { id: 'c5', sex: 'f', parent: 'gulzar', spouseOf: 'c4' }, { id: 'c6', parent: 'c4' });
+  assert.equal(s.tree.get('c6').parent, 'c4'); // also when the other parent is nearer the root
+  s.setView('gulzar');
+  assert.equal(s.tree.get('c6').parent, 'c5');
 });
 test('relationship words', () => {
   const s = new Store();

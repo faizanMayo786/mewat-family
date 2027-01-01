@@ -128,6 +128,12 @@ export class Store {
     if (this.root) this.setView(this.map.has(this.root) ? (this.part ? this.root : this.headOf(this.root)) : this.heads()[0]?.id);
   }
 
+  // Whether the line of parents leads from this person up to the given one.
+  under(id, top) {
+    for (let p = this.get(id); p; p = this.get(p.parent)) if (p.id === top) return true;
+    return false;
+  }
+
   // Any person can be the root of the tree on screen: everyone below them is shown.
   setView(id) {
     if (!this.map.has(id)) return;
@@ -137,7 +143,8 @@ export class Store {
     for (const queue = [id]; queue.length;) {
       const at = queue.shift();
       for (const k of this.kidsOf(at)) {
-        if (this.tree.has(k.id)) continue; // cousins who married: their children hang once
+        // Cousins who married: their children hang once, on the branch of the parent they were entered under.
+        if (this.tree.has(k.id) || (k.parent !== at && this.under(k.parent, id))) continue;
         this.tree.set(k.id, { parent: at, kids: [] });
         this.tree.get(at).kids.push(k.id);
         queue.push(k.id);

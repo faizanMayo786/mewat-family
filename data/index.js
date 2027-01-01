@@ -5,5 +5,5 @@
 // links  other family files this one is joined to by marriage
 // count  people in the file (kept up to date by tools/apply.mjs)
 export default [
-  {"id":"khairati","name":{"en":"Khairati Khan","ur":"خیراتی خان"},"place":{"en":"Village Shikarpur, District Gurgaon","ur":"گاؤں شکارپور، ضلع گڑگاؤں"},"count":43,"links":[]},
+  {"id":"khairati","name":{"en":"Khairati Khan","ur":"خیراتی خان"},"place":{"en":"Village Shikarpur, District Gurgaon","ur":"گاؤں شکارپور، ضلع گڑگاؤں"},"count":45,"links":[]},
 ];
