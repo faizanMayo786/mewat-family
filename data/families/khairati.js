@@ -70,6 +70,7 @@ export default {
     {"id":"nmyd8nu56h1j3","sex":"f","name":{"en":"Mubeen Nazar","ur":"Mubeen Nazar"},"parent":"rabia"},
     {"id":"nmyd8oj03nl5q","sex":"f","name":{"en":"Rubi Khalid","ur":"ربی خالد"},"parent":"rabia"},
     {"id":"nmyd8qjdiglj7","sex":"f","name":{"en":"Rahat Akmal","ur":"راحت اکمل"},"parent":"gulzar","spouseOf":"akmal"},
+    {"id":"nmydl3wtnh5ut","sex":"m","name":{"en":"Hanzala Akmal","ur":"حنظلہ اکمل"},"parent":"akmal","born":"2003","place":"Faisalabad"},
     {"id":"nmydbfmg4kpy6","sex":"m","name":{"en":"Hunain","ur":"حنین"},"parent":"akmal","born":"2007","place":"Faisalabad","work":"Intermediate"},
     {"id":"nmydjtdf0fkze","sex":"f","name":{"en":"Zukhruf Akmal","ur":"زخرف اکمل"},"parent":"akmal"},
   ],
