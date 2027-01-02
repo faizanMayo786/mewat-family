@@ -121,10 +121,14 @@ export class Store {
     this.byParent = new Map();
     this.wed = new Map();
     const push = (m, k, v) => { const l = m.get(k) || m.set(k, []).get(k); if (!l.includes(v)) l.push(v); };
+    for (const p of this.map.values()) if (p.spouseOf) { push(this.wed, p.spouseOf, p.id); push(this.wed, p.id, p.spouseOf); }
+    // When husband and wife are both born into the same tree, a child added under the wife
+    // belongs on the husband's branch, so that brothers and sisters always stand together.
     for (const p of this.map.values()) {
-      if (p.parent) push(this.byParent, p.parent, p.id);
-      if (p.spouseOf) { push(this.wed, p.spouseOf, p.id); push(this.wed, p.id, p.spouseOf); }
+      const up = this.get(p.parent), men = up?.sex === 'f' ? this.spouses(up.id).filter((s) => s.sex === 'm') : [];
+      if (men.length === 1 && this.headOf(men[0].id) === this.headOf(up.id) && !this.under(men[0].id, p.id)) p.parent = men[0].id;
     }
+    for (const p of this.map.values()) if (p.parent) push(this.byParent, p.parent, p.id);
     if (this.root) this.setView(this.map.has(this.root) ? (this.part ? this.root : this.headOf(this.root)) : this.heads()[0]?.id);
   }
 
@@ -143,7 +147,7 @@ export class Store {
     for (const queue = [id]; queue.length;) {
       const at = queue.shift();
       for (const k of this.kidsOf(at)) {
-        // Cousins who married: their children hang once, on the branch of the parent they were entered under.
+        // Cousins who married: their children hang once, on their father's branch if it is in view.
         if (this.tree.has(k.id) || (k.parent !== at && this.under(k.parent, id))) continue;
         this.tree.set(k.id, { parent: at, kids: [] });
         this.tree.get(at).kids.push(k.id);

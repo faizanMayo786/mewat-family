@@ -1,9 +1,13 @@
-import INDEX from '../data/index.js';
-import PUBLISHED from '../data/published.js';
 import { Store, encode, decode } from './store.js';
 import { Inbox, approved } from './inbox.js';
 import { relation } from './kin.js';
 import { t, pick, other, fullName, tagName, lateWord, getLang, setLang } from './i18n.js';
+
+// The family files change together. Asking for all of them by the minute keeps a browser from
+// mixing an old copy of one with a new copy of another.
+const now = Math.floor(Date.now() / 60000);
+const data = (file) => import(`../data/${file}.js?${now}`).then((m) => m.default);
+const [INDEX, PUBLISHED] = await Promise.all([data('index'), data('published')]);
 
 const $ = (id) => document.getElementById(id);
 const phone = matchMedia('(max-width: 720px)');
@@ -44,7 +48,7 @@ function icon(name) {
 async function loadFamily(id, joined = true) {
   const f = INDEX.find((x) => x.id === id);
   if (!f) return;
-  if (!loaded.has(id)) loaded.set(id, import(`../data/families/${id}.js`).then((m) => m.default));
+  if (!loaded.has(id)) loaded.set(id, data(`families/${id}`));
   const file = await loaded.get(id);
   if (store) store.addBase(file.people); else store = new Store(file.people);
   f.story = file.story;
@@ -193,7 +197,7 @@ function placeTags() {
       const steps = [g.step || STEPS[0], ...STEPS, ...STEPS.map(([k]) => [k, side]), ...(f.loose || f.mode === '*' ? FAR : [])];
       const ok = steps.some((k) => {
         g.x = x + Math.round(k[1] * g.w); g.y = y + Math.round(k[0] * g.h); g.step = k;
-        return g.x >= free.l && g.x + g.w <= free.r && g.y >= free.t && g.y + g.h <= free.b && !clash(g, g.shown ? 1 : 4, taken) && !clash(g, g.shown ? 1 : 4, here);
+        return g.x >= free.l && g.x + g.w <= free.r && g.y >= free.t && g.y + g.h <= free.b && !clash(g, g.shown ? 6 : 10, taken) && !clash(g, g.shown ? 6 : 10, here);
       });
       if (!ok) g.step = null;
       if (ok) here.push(g); else fits = false;

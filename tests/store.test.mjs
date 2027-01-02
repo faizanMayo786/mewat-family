@@ -103,7 +103,11 @@ test('cousins who marry: their children appear once', () => {
   assert.equal(s.tree.get('c3').parent, 'c1');
   add(s, { id: 'c4', parent: 'usman' }, { id: 'c5', sex: 'f', parent: 'gulzar', spouseOf: 'c4' }, { id: 'c6', parent: 'c4' });
   assert.equal(s.tree.get('c6').parent, 'c4'); // also when the other parent is nearer the root
+  add(s, { id: 'c7', parent: 'c5' }); // added under the mother
+  assert.deepEqual(s.siblings('c6').map((p) => p.id), ['c7']);
+  assert.equal(s.tree.get('c7').parent, 'c4');
   s.setView('gulzar');
+  assert.equal(s.tree.get('c7').parent, 'c5');
   assert.equal(s.tree.get('c6').parent, 'c5');
 });
 test('relationship words', () => {
